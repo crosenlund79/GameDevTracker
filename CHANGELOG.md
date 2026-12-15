@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (documentation and test tooling; no reporter change)
+
+- M003 preparation: GameDevTrackerTest sandbox installed from `gdt-v0.2.0`, with acceptance scripts in that repository.
+- OI-1 documented and reproduced: concurrent project-record merges can drop a result. `tools/race-repro.sh`; a `latency` option in `tools/mock-github.py`. Readers derive latest results from history (PROTOCOL.md).
+- `tools/test-install.sh` runs the installer from an untagged copy of the working tree, so it no longer fails when the checkout sits on a release tag.
+- Corrected: release status (the tag push and default-branch switch are owner steps) and the "next event repairs the record" claim.
+
 ## 0.2.0 (2026-12-15), M002 architecture hardening
 
 Breaking: protocol v2. v1 records and v1 installs need the installer (`-PublicName` migrates a v1 config).

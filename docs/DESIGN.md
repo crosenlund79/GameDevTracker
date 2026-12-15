@@ -84,7 +84,7 @@ A result with no known identity is still recorded honestly at **project** level,
 - A write that may have landed without confirmation (timeout, reset, 5xx) marks the event `uncertain`. Before posting again, the reporter searches the project record's comments for that `event_id`. Consumers also deduplicate by `event_id`.
 - Issue creation is never blind. Before creating a session or project issue, the reporter looks it up by label. A failed lookup postpones the write.
 - Any later hook, heartbeat or `SessionStart` retries everything pending on that machine (the last 7 days of sessions, and the whole outbox). One publisher runs at a time; others leave a mark and exit.
-- The project record is a read-merge-write keyed by `finished_at` per kind, so an older result never replaces a newer one. Two machines writing within the same second could race. The events still hold the truth, and the next event repairs the record.
+- The project record is a read-merge-write keyed by `finished_at` per kind, so an older result never replaces a newer one when the writes are sequential. Concurrent merges from two machines can lose a result in the record, though never in history: see outstanding issue [OI-1](#12-outstanding-issues).
 
 ## 7. Configuration, aliases and opt-out
 
@@ -147,3 +147,37 @@ Approved by the owner in the M002 commission (2026-12-15) unless marked *impleme
 - A wrapper exit code no longer means "build". The kind is explicit.
 - `.claude/gdt/VERSION` is replaced by `install.json`, which also records the commit.
 - Still deliberately absent: a janitor Action (consumers derive `stale`), a central plugin (vendored files are pinned instead), per-event activity history (the issue label timeline already records every activity change at no cost), and any Unity- or Godot-specific code.
+
+## 12. Outstanding issues
+
+### OI-1: concurrent project-result merges (resolve before production rollout, M007)
+
+**Problem.** `latest_results` lives in one issue body, written read-modify-write: GET the record, merge one event, PATCH the whole body. GitHub's issues API has no conditional update (no `If-Match`), so two publishers that interleave lose an update. For example, machine 1 reads, machine 2 reads, machine 2 writes, machine 1 writes: machine 2's result is gone from the record. This is not limited to the same kind or the same second. A build and a check merged concurrently can drop either one, because the whole body is rewritten. The publisher lock is per machine, so it serialises only one machine's writes.
+
+**What is not affected.** Permanent history. Each event is its own comment (an independent append), posted *before* the merge, and deduplicated by `event_id`. Session records have one writer each.
+
+**The current claim was wrong.** M002 said "the next event repairs the record". It doesn't: a merge applies only its own event. A lost result comes back only if a newer result of the same kind replaces it, and until then the record is wrong.
+
+**Evidence.**
+- `tools/race-repro.sh` reproduces it offline: the mock with GitHub-like latency, two state directories acting as two machines, and simultaneous build and check results. On 2026-12-15 the record lost a result in **5 of 5 rounds at 0.5 s latency and 5 of 5 at 0.1 s**. History-derived results were complete in every round.
+- The sandbox acceptance run probes it live (scenario S6, informational).
+- Against the zero-latency mock, the window is too small to hit (S6 self-test: 0 of 3 rounds).
+
+**Options considered.**
+
+| Option | Correct? | Cost | Verdict |
+|---|---|---|---|
+| A. Readers derive the latest result per kind from history (max `finished_at`, then `event_id`, over succeeded / failed result events) | yes, by construction | readers page comments; the M006 Worker caches the result | **adopt for readers** |
+| B. Reporters reconcile on every merge: read comments since the record's `updated_at` minus 10 min, merge all of them plus their own event, then re-read after a short random delay and repeat (at most 3 times) if a newer result is missing | self-healing; the window shrinks to a narrow verify gap, and any later event repairs it | one extra GET per event | **adopt for the record cache** |
+| C. One issue per kind | still read-modify-write | more issues | rejected: it only removes cross-kind loss |
+| D. A single serialised writer (GitHub Action on `issue_comment` with a concurrency group, or the Worker) | yes | a new moving part | rejected for now (no new services; see OD-4) |
+| E. Drop `latest_results` from the record | yes | every reader must page history | kept in reserve if B proves insufficient |
+
+**Recommendation (pending the owner's approval).**
+1. Make permanent history **authoritative** for latest results, and the record's `latest_results` a **self-healing cache** (A + B).
+2. Implement B in both reporters as a patch release (`gdt-v0.2.x`, no record or command change), with `tools/race-repro.sh` turned into a passing offline test.
+3. The M006 Worker derives from history, using the record only as a hint, so even a residual gap never reaches the public view.
+4. Readers (Worker, `/dev`, packs) must treat history as the source of truth from now on.
+
+Why B works: every result's comment is posted before its merge, so whenever the record's PATCH happened, the comment is at most a few seconds older. Reading comments since `updated_at` minus a margin therefore sees every result that a concurrent writer could have dropped, and finished_at ordering picks the right one.
+

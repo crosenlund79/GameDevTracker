@@ -14,48 +14,57 @@ These run against `tools/mock-github.py`, an in-memory GitHub Issues API with fa
 
 Static checks: `gdt.ps1`, `install.ps1` and `smoke-test.ps1` are ASCII-only and contain no `??`, `?.`, ternary, `&&` or `||`.
 
+| Other offline check | Command | Last result (2026-12-15) |
+|---|---|---|
+| Sandbox acceptance runner self-test | in GameDevTrackerTest: `pwsh -File acceptance/Run-Acceptance.ps1 -ApiUrl http://127.0.0.1:PORT` against `tools/mock-github.py` | **47 passed, 0 failed, 1 informational** (PowerShell 7.4 on Linux; real dispatcher `bash .claude/gdt/gdt.sh` of the installed `gdt-v0.2.0`; S6 race probe 0 of 3 at zero latency) |
+| OI-1 race reproduction | `bash tools/race-repro.sh 5 0.5` | **Reproduced**: the record lost a result in 5 of 5 rounds at 0.5 s latency and 5 of 5 at 0.1 s; history complete in all rounds |
+
+The acceptance scripts in GameDevTrackerTest (`acceptance/*.ps1`, `sim/sim.ps1`) follow the same Windows PowerShell 5.1 rules (static check passed).
+
 ## 2. Live checks
 
 | Check | Result |
 |---|---|
 | `tools/smoke-test.sh` from a Claude Code **web** session with GameDevTracker attached, **no token** (proxy path) | **Passed**, 20/20 (2026-12-15). Session issue #8 (closed), test project record #9. Records are `user.login = crosenlund79` via the Claude GitHub App. The proxy appends a footer after the JSON block; parsing is unaffected. |
 | `tools/smoke-test.ps1` with a token on Windows | **Not run** (needs the owner's machine). M003. |
+| GameDevTrackerTest installed from tag `gdt-v0.2.0` (clean tag checkout, `-TestProject`) | **Done** (2026-12-15). `install.json` records `gdt-v0.2.0` / `c5e14dc`. Project "Tracker Sandbox", opaque `project_id`, `gdt-test`. |
 | Any Unity or Godot build, compile check or test | **Not run**, by scope. Nothing reports or claims an engine result. |
 
 ## 3. M003 checklist (real world)
 
-Run in `GameDevTrackerTest` after installing a tagged release. Tick each item on each Windows machine (Desktop, Laptop, Shadow PC) unless marked web.
+Run in GameDevTrackerTest, step by step as in its `ACCEPTANCE.md`, on each Windows machine (Desktop, Laptop, Shadow PC):
+1. `acceptance\Setup-Machine.ps1 -Machine <name>`;
+2. `acceptance\Run-Acceptance.ps1` (automated S0–S9);
+3. the manual checks M1–M11 with Claude Code;
+4. commit `acceptance/results/<machine>.md`.
 
-**Preparation (once per machine)**
-- [ ] Git for Windows installed. `FROGBOX_MACHINE` and `FROGBOX_TRACKER_TOKEN` set ([MACHINE_SETUP.md](MACHINE_SETUP.md)). Claude Code 2.1.335 or later.
-- [ ] `powershell -NoProfile -ExecutionPolicy Bypass -File tools/smoke-test.ps1` passes from a GameDevTracker clone.
-- [ ] `tools/install.ps1 -Target <GameDevTrackerTest clone> -PublicName "Tracker Sandbox" -TestProject -Ref gdt-v0.2.0 -DryRun`, then without `-DryRun`. Re-running reports everything `unchanged`. Commit.
+The sandbox is already installed from `gdt-v0.2.0`, so no installer step is needed on the machines.
 
-**Behaviour** (V-numbers from the review)
+| Review check | Covered by | Desktop | Laptop | Shadow PC |
+|---|---|---|---|---|
+| V2 SessionEnd within its budget on Windows PowerShell 5.1 | S8 (hook timing) + M9 (`/exit`, ended and closed within ~10 s) | pending | pending | pending |
+| V3 closed terminal | optional: close the window while idle; with no `ended`, readers derive `stale` (12 h) | pending | pending | pending |
+| V4 no `working` left behind | S1 + M2/M3/M5 (every turn ends `idle`) | pending | pending | pending |
+| V5 no console window flashes | M10 | pending | pending | pending |
+| V6 workers survive the hook; nothing left behind | S3/S4 (heartbeat worker settles the aborted build) + M10 (no `gdt.ps1` processes 25 min later) | pending | pending | pending |
+| V7 `GDT_SESSION_ID` reaches both tools | M11 | pending | pending | pending |
+| V10 two sessions in one checkout; plain-terminal run unattributed | S5 + M7 | pending | pending | pending |
+| R1 results matrix | S2 (succeeded, failed, not_run via exit 3 and a missing tool, dry_run via flag and auto-detection) + M2 | pending | pending | pending |
+| R2 network interruption | S7 (unreachable tracker, delivered exactly once) + M8 (real network off; Desktop and Laptop only) | pending | pending | n/a |
+| R3 opt-out | S9 (`GDT_DISABLE=1`). The installer's `-Disable` / `-Enable` is verified offline (test-install). | pending | pending | pending |
+| R4 upgrade and rollback | not testable until a second tag exists: run at the first `gdt-v0.2.x` (`install.ps1 -Ref` new, old, new) | n/a | n/a | n/a |
+| Aborted operation | S4 + M4 (Esc during a foreground build) | pending | pending | pending |
+| OI-1 race probe | S6 (informational) | pending | pending | pending |
+| V1 (web, best effort) | ACCEPTANCE.md, optional section | pending (optional) | | |
+| V8, V9 | not M003 (M004 and M006) | | | |
 
-| # | Check | How |
-|---|---|---|
-| V2 | SessionEnd lands within its budget on Windows PowerShell 5.1 | `/exit`; the session issue shows `ended` and is closed within ~10 s |
-| V3 | A closed terminal or a reclaimed web container | close the window / leave a web session to expire; the record becomes `stale` by rule (12 h) if no `ended` arrives |
-| V4 | No `working` left behind after a turn | 20 short turns ending right after a tool call; none stays `working` |
-| V5 | No console window flashes | watch a normal session |
-| V6 | Workers survive the hook, and nothing is left behind | `Get-Process powershell` during work and 25 min after the last prompt |
-| V7 | `GDT_SESSION_ID` reaches both tools | `gdt.sh show` from the Bash tool and `gdt.ps1 show` from the PowerShell tool show the same session |
-| V10 | Two sessions in one checkout | two terminals; `gdt run` in each is attributed to its own session; a run from a plain terminal is `session_id: null` |
-| R1 | Results | `gdt run --kind check -- cmd /c exit 0`, `exit 3`, `exit 1`, `--dry-run`: succeeded / not_run / failed / dry_run, and the project's latest check is right |
-| R2 | Network interruption | disconnect, do a turn and a result, reconnect, do another turn: everything arrives once |
-| R3 | Opt-out | `-Disable`: nothing new appears; `-Enable` restores |
-| R4 | Upgrade and rollback | install `-Ref` of the current tag, then the previous tag, then current again; hooks and own settings stay intact |
-| V1 (web) | Web reporting | a web session in GameDevTrackerTest **without** GameDevTracker in its repositories: `gdt.log` shows HTTP 403/404 and development is unaffected. **With** it: records appear. |
-| V8, V9 | Unity timeout, Worker load | not M003 (M004 and M006) |
-
-Record the results in this file, fix issues, and tag `gdt-v0.2.x`.
+Record results here from the machines' result files, fix issues, and release `gdt-v0.2.x`.
 
 ## 4. Known limitations (not yet verified, or by design)
 
 - Windows PowerShell 5.1 itself hasn't executed the new code. Compatibility rests on static rules and on PowerShell 7 runs.
 - Console-window visibility, detached-process survival and the SessionEnd timing on Windows are unknown (V2, V5, V6).
-- The project record merge can race when two machines record the same kind within about a second. History stays correct, and the next event repairs the record.
+- **OI-1 (open):** concurrent project-record merges from two machines can drop a result from `latest_results`, of any kind, and it stays dropped until a newer result of that kind arrives. Reproduced offline (`tools/race-repro.sh`). History is unaffected. The M002 claim that "the next event repairs the record" was wrong. The fix is proposed in [DESIGN.md §12](DESIGN.md#12-outstanding-issues) and must land before production rollout.
 - In web sessions, reporting works only if GameDevTracker is attached to that session; there is no token there by design.
 - A session that dies without `SessionEnd` stays open until readers derive `stale` (12 h). There's no janitor.
 - Event comments accumulate on one issue per project. GitHub handles thousands, and readers page with `since`. Revisit in M006 if needed.

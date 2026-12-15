@@ -68,6 +68,7 @@ Every event has `event_id`, `project_id`, `machine`, `session_id` (null when the
 - **Stale:** an open session record whose `last_heartbeat` is older than 12 h. Show it as ended or unknown, not as active.
 - **Active sessions:** open, authoritative, non-stale session records.
 - **Exclude** records labelled `gdt-test`, and all v1 records (`gdt-project:tracker-test`).
+- **Latest result per kind:** derive it from the event history: the succeeded or failed `result` event with the greatest `finished_at`, then `event_id`, after deduplication. The project record's `latest_results` is a cache. Concurrent writers can drop an entry from it (outstanding issue OI-1, [DESIGN.md §12](DESIGN.md#12-outstanding-issues)). Use it only as a hint.
 
 ## Authority rule (readers MUST apply)
 

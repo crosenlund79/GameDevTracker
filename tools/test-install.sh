@@ -4,7 +4,11 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-I() { pwsh -NoProfile -NonInteractive -File "$ROOT/tools/install.ps1" -Target "$R" "$@" >"$TMP/out.txt" 2>&1; echo $?; }
+# Run the installer from an untagged throwaway copy of the working tree, so the result never depends on
+# whether this checkout happens to sit on a release tag.
+SRC="$TMP/src"; mkdir -p "$SRC"; cp -r "$ROOT/gdt" "$ROOT/templates" "$ROOT/tools" "$ROOT/schema" "$ROOT/VERSION" "$SRC/"
+(cd "$SRC" && git init -q && git add -A && git -c user.name=test -c user.email=test@invalid commit -qm src) || { echo "cannot prepare the source copy"; exit 1; }
+I() { pwsh -NoProfile -NonInteractive -File "$SRC/tools/install.ps1" -Target "$R" "$@" >"$TMP/out.txt" 2>&1; echo $?; }
 FAIL=0; PASS=0
 ok() { if [ "$2" = "$3" ]; then PASS=$((PASS+1)); echo "  PASS $1"; else FAIL=$((FAIL+1)); echo "  FAIL $1 (got '$2', want '$3')"; sed 's/^/      /' "$TMP/out.txt" | tail -15; fi; }
 snap() { (cd "$R" && find . -type f ! -path './.git/*' -exec sha256sum {} + | sort -k2); }

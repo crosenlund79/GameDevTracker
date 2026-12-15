@@ -9,6 +9,7 @@ Fault injection (POST /_fault {"mode": ..., "count": n}):
   timeout    apply the request, then stall longer than the client timeout (an "uncertain" write);
              optional "match": only writes whose path contains this text
   down       refuse with 503 until cleared (count ignored)
+POST /_fault {"latency": seconds} delays every API request by that much (like real round trips; 0 clears).
 POST /_fault {"mode": null} clears faults. GET /_state dumps everything.
 """
 import json, sys, threading, time, re
@@ -51,6 +52,8 @@ class H(BaseHTTPRequestHandler):
         if p == "/_state":
             with LOCK: return self.send(200, DB)
         data = self.body() if method in ("POST", "PATCH") else None
+        if FAULT.get("latency"):
+            time.sleep(float(FAULT["latency"]))
         mode = FAULT["mode"]
         if mode == "down" or (mode == "fail" and FAULT["count"] > 0):
             if mode == "fail": FAULT["count"] -= 1

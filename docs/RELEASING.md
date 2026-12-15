@@ -30,6 +30,8 @@ Distribution is pinned. Game repositories vendor the reporter from a **release t
    git push origin main gdt-vX.Y.Z
    ```
 
+   A Claude Code session can push `main` but not tags, so the owner runs the tag push. See "State of the repository" below.
+
 3. Install or upgrade a repository from the tag:
 
    ```powershell
@@ -42,6 +44,21 @@ Distribution is pinned. Game repositories vendor the reporter from a **release t
 - **A bad release:** tag a fixed patch release. Never move or delete a published tag.
 - **Reporting only:** set `enabled: false` (`install.ps1 -Disable`) in a repository, or `GDT_DISABLE=1` on a machine.
 
-## State of the repository (2026-12-15)
+## State of the repository
 
-`main` was created from the completed M002 branch and made the default branch, and `gdt-v0.2.0` is its first release tag (approved by the owner). Earlier session branches (`claude/ecstatic-einstein-crgstl` for M001, `claude/elegant-babbage-x0xyzq` for the review, `claude/quirky-keller-vxl7x8` for M002) are kept unchanged.
+- `main` was created from the completed M002 work (commit `c5e14dc`), as the owner approved on 2026-12-15. Later commits on `main` are documentation and test tooling only.
+- Release `gdt-v0.2.0` is commit `c5e14dc90e3759a17bb2f386be1f193af420e3f6`, and GameDevTrackerTest was installed from it. Claude Code sessions can't push tags, create releases or change repository settings (the session's GitHub proxy refuses them). **Two owner steps are pending:**
+  1. Publish the tag. In any clone of GameDevTracker:
+
+     ```bash
+     git fetch origin
+     git tag -a gdt-v0.2.0 c5e14dc90e3759a17bb2f386be1f193af420e3f6 -m "GDT 0.2.0 (protocol v2, M002 architecture hardening)"
+     git push origin gdt-v0.2.0
+     ```
+
+     Alternatively, use GitHub → Releases → Draft a new release → tag `gdt-v0.2.0` → target: *Recent commits* → `c5e14dc`. Don't target the tip of `main`.
+  2. Make `main` the default branch: GitHub → Settings → General → Default branch → switch to `main` → Update.
+- The earlier session branches are kept unchanged:
+  - `claude/ecstatic-einstein-crgstl` for M001, currently the default branch;
+  - `claude/elegant-babbage-x0xyzq` for the review;
+  - `claude/quirky-keller-vxl7x8` for M002 and M003.
