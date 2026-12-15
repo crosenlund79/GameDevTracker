@@ -10,14 +10,17 @@ The milestones and constraints below were set by the owner's master commission (
 
 ## Milestones
 
+Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs continue in parallel) → **M006A** → M004 → M005 → M006 (rest) → M007 → M008 → M009.
+
 | # | Milestone | Status |
 |---|---|---|
 | M001 | Initial foundations and architecture reviews | **Done.** GDT 0.1.0 (protocol v1), Unity pack 1.0.0, `/dev` UI (not connected), [architecture review](ARCHITECTURE_REVIEW.md). |
 | M002 | Architecture hardening | **Done** (approved for release 2026-12-15). Release `gdt-v0.2.0` is commit `c5e14dc`; superseded by `gdt-v0.2.1`. The owner pushes the tags and makes `main` the default branch: sessions can't ([RELEASING.md](RELEASING.md#state-of-the-repository)). Verified offline and on the web path; real-world verification is M003. |
-| M003 | Engine-free integration sandbox and real-world verification | **In progress.** OI-1 is fixed in GDT 0.2.1 (approved 2026-12-15, verified offline). The sandbox, GameDevTrackerTest `main`, is installed from `gdt-v0.2.1` and its offline self-test passes. Waiting for the owner's Windows acceptance runs. |
+| M003 | Engine-free integration sandbox and real-world verification | **In progress.** GDT 0.2.1 is installed in the sandbox. **Laptop run done** (2026-12-15): automated 48 of 49 passed, manual M1–M9 and M11 passed, M10 pending. The one failure (S8.3) and a `Status.ps1` display defect were faults in the sandbox tools, not in GDT; both are fixed (sandbox commit `018bd40`). Desktop and Shadow PC runs pending. |
+| M006A | Live development dashboard (brought forward, 2026-12-15) | **Implemented, awaiting the owner's phone check of the preview.** FrogBoxGames branch `claude/dev-dashboard` only. Production is not deployed. See [M006A](#m006a-live-development-dashboard). |
 | M004 | Unity and Godot starter pack integration | Pending |
 | M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | Pending |
-| M006 | FrogBox website live monitoring, portfolio, history and statistics | Pending |
+| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | Pending. Repository discovery, portfolio administration and historical statistics, building on M005. |
 | M007 | Pilot rollout, actual engine integration verification, evaluation of local Godot development | Pending |
 | M008 | Bulk retrofit of applicable existing repositories | Pending |
 | M009 | Infrastructure maintenance, upgrades, optional Android application evaluation | Pending |
@@ -60,7 +63,8 @@ Goal: prove GDT 0.2.x on real machines with no engine before any engine pack dep
 | Concurrent sessions, unattributed runs, network interruption | **Done**: acceptance scenarios S5 and S7, plus manual M7 and M8 |
 | One-command acceptance and Windows instructions | **Done**: `ACCEPTANCE.md`. Setup is one command (`Setup-Machine.ps1`), the automated run is one command (`Run-Acceptance.ps1`, S0–S9), the live view is `Status.ps1`, then 11 manual checks with Claude Code. Results go to `acceptance/results/<machine>.md`. |
 | Offline self-test of the runner (PowerShell 7 on Linux, mock GitHub) | **Verified** with 0.2.1: see [VERIFICATION.md](VERIFICATION.md) |
-| Real-world runs on Desktop, Laptop, Shadow PC | **Pending** (owner) |
+| Real-world runs on Desktop, Laptop, Shadow PC | **Laptop: done** (2026-12-15; Windows PowerShell 5.1, Claude Code 2.1.347): automated 48 passed and 1 failed; manual M1–M9 and M11 passed; M10 (process clean-up) pending. The owner's reviewer inspected the live GitHub records independently and confirmed correct attribution and history. **Desktop, Shadow PC: pending** (owner). |
+| Sandbox tool defects from the Laptop run | **Fixed** (GameDevTrackerTest `018bd40`, parse and ASCII checks; `Status.ps1` checked against the real records). (1) S8.3 counted `session_ended` events before asynchronous publication had finished: all three events arrived later. It now polls (bounded, 120 s). (2) `Status.ps1` rendered all sessions as one row, because Windows PowerShell 5.1 returned the JSON array as a single item. API results are now unrolled: one row per session. |
 | Web (best effort, never blocks M003) | **Pending**, optional |
 | OI-1 concurrent project-result race | **Resolved in 0.2.1, verified offline**. History is authoritative; `latest_results` is a reconciled, self-verifying cache (AD-19, [DESIGN.md §12](DESIGN.md#12-resolved-issues)). `tools/race-repro.sh` went from 5 of 5 lost to 0 lost in every variant. The real-GitHub check is S6 in the Windows acceptance run. |
 
@@ -70,12 +74,29 @@ Exit criteria:
 3. OI-1: done in `gdt-v0.2.1`, pending real-world confirmation (S6 passes on the machines).
 4. Web: the outcome is recorded when available. It never blocks the milestone.
 
+## M006A: live development dashboard
+
+Goal: connect the existing FrogBoxGames `/dev` dashboard (compact, dark, mobile-first PWA, optimised for a Galaxy S21) to real GameDevTracker data. Deferred by scope: full repository discovery, portfolio administration, historical statistics and starter-pack integration.
+
+| Item | Status |
+|---|---|
+| Cached same-origin Worker API `/api/gdt/status` (FrogBoxGames `src/worker.js`, `src/gdt.js`): reads protocol v2 records, validates author, label, marker and schema, applies project-record authority, dedupes by `event_id`, pages, derives the latest verified build/check/test per kind from permanent history, derives session states (reader rules) | **Implemented, verified offline** (fake GitHub, 46 checks). Read the real sandbox records correctly (Worker code in Node). |
+| Credentials server-side: optional `GITHUB_TOKEN` Worker secret, never returned | **Implemented.** The secret itself is an owner step in Cloudflare. Without it, GitHub's anonymous limit (shared egress IP) makes the API return an honest "unavailable"/"stale". |
+| Rate limits, ETags, incremental history reads, coalesced refreshes (30 s with a token), last-known data kept and marked stale on failure; unavailable, stale and empty states distinct | **Implemented, verified offline** |
+| Dashboard: attention first (waiting for input, unresponsive, interrupted, failed latest results), projects and machines views, concurrent sessions, running operations, latest B/C/T, recent history, sync time; PWA kept | **Implemented, verified** in Chromium at 360×700 (57 checks) and on screenshots of real sandbox data |
+| Production excludes `gdt-test` records; `/dev/?sandbox` is the deliberate sandbox verification mode (distinct banner); `?demo` stays simulated | **Implemented, verified offline** |
+| Cloudflare preview of `claude/dev-dashboard` | See [VERIFICATION.md §5](VERIFICATION.md#5-m006a-live-dashboard) |
+| Owner's check of the preview on the phone | **Pending** (owner) |
+| Production deployment (merge FrogBoxGames `claude/dev-dashboard` into `main`) | **Pending**: only after the owner's approval |
+
+Exit criteria: the owner has verified the preview on the phone (sandbox mode shows the real test activity, live mode shows no test records), and production is deployed only after that approval.
+
 ## Interface requirements for later milestones (agreed now, built later)
 
 - **Engine packs (M004):** verification scripts follow the exit-code convention (0 succeeded, 3 not run, other failed), never report dry runs as success, and self-report with `bash .claude/gdt/gdt.sh result --kind build|check|test --result ...` (or `gdt.ps1`) only when `.claude/gdt/` exists **and** `GDT_SESSION_ID` is set. The packs document GDT and may call the installer; they don't vendor GDT files. The Unity pack's reserved `.frogbox/integrations/` becomes a pointer to this repository. The Unity pack needs a `main` branch and tags (its `update-pack.ps1` defaults to `main`, which doesn't exist).
 - **Godot (M004/M007):** check or test results only, until build infrastructure is approved in that pack.
 - **Inventory (M005):** maps repositories to `project_id` and visibility in a private repository, never here or in FrogBoxGames `public/`.
-- **Website (M006):** a cached same-origin route on the existing Worker derives latest results from permanent history (OI-1), applies the authority rule, the dedupe and the derived states, and maps to the approved `/dev` view model (add `idle`, `waiting_for_input`, `ended`, `stale`, `operation`, `not_run`, `dry_run`, kinds). No production deployment until approved.
+- **Website (M006A, now implemented):** a cached same-origin route on the existing Worker derives latest results from permanent history (OI-1), applies the authority rule, the dedupe and the derived states, and maps to the `/dev` view model. No production deployment until approved. The rest of M006 (portfolio, statistics) builds on M005's inventory.
 
 ## Constraints for all milestones
 

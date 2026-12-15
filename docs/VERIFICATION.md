@@ -42,23 +42,25 @@ The sandbox is already installed from `gdt-v0.2.1`, so no installer step is need
 
 | Review check | Covered by | Desktop | Laptop | Shadow PC |
 |---|---|---|---|---|
-| V2 SessionEnd within its budget on Windows PowerShell 5.1 | S8 (hook timing) + M9 (`/exit`, ended and closed within ~10 s) | pending | pending | pending |
+| V2 SessionEnd within its budget on Windows PowerShell 5.1 | S8 (hook timing) + M9 (`/exit`, ended and closed within ~10 s) | pending | **passed** (S8.3: see below) | pending |
 | V3 closed terminal | optional: close the window while idle; with no `ended`, readers derive `stale` (12 h) | pending | pending | pending |
-| V4 no `working` left behind | S1 + M2/M3/M5 (every turn ends `idle`) | pending | pending | pending |
-| V5 no console window flashes | M10 | pending | pending | pending |
-| V6 workers survive the hook; nothing left behind | S3/S4 (heartbeat worker settles the aborted build) + M10 (no `gdt.ps1` processes 25 min later) | pending | pending | pending |
-| V7 `GDT_SESSION_ID` reaches both tools | M11 | pending | pending | pending |
-| V10 two sessions in one checkout; plain-terminal run unattributed | S5 + M7 | pending | pending | pending |
-| R1 results matrix | S2 (succeeded, failed, not_run via exit 3 and a missing tool, dry_run via flag and auto-detection) + M2 | pending | pending | pending |
-| R2 network interruption | S7 (unreachable tracker, delivered exactly once) + M8 (real network off; Desktop and Laptop only) | pending | pending | n/a |
-| R3 opt-out | S9 (`GDT_DISABLE=1`). The installer's `-Disable` / `-Enable` is verified offline (test-install). | pending | pending | pending |
+| V4 no `working` left behind | S1 + M2/M3/M5 (every turn ends `idle`) | pending | **passed** | pending |
+| V5 no console window flashes | M10 | pending | pending (M10) | pending |
+| V6 workers survive the hook; nothing left behind | S3/S4 (heartbeat worker settles the aborted build) + M10 (no `gdt.ps1` processes 25 min later) | pending | S part passed; M10 pending | pending |
+| V7 `GDT_SESSION_ID` reaches both tools | M11 | pending | **passed** | pending |
+| V10 two sessions in one checkout; plain-terminal run unattributed | S5 + M7 | pending | **passed** | pending |
+| R1 results matrix | S2 (succeeded, failed, not_run via exit 3 and a missing tool, dry_run via flag and auto-detection) + M2 | pending | **passed** | pending |
+| R2 network interruption | S7 (unreachable tracker, delivered exactly once) + M8 (real network off; Desktop and Laptop only) | pending | **passed** | n/a |
+| R3 opt-out | S9 (`GDT_DISABLE=1`). The installer's `-Disable` / `-Enable` is verified offline (test-install). | pending | **passed** | pending |
 | R4 upgrade and rollback | not testable until a second tag exists: run at the first `gdt-v0.2.x` (`install.ps1 -Ref` new, old, new) | n/a | n/a | n/a |
-| Aborted operation | S4 + M4 (Esc during a foreground build) | pending | pending | pending |
-| OI-1 race (0.2.1 fix) | S6 (two publishers acting as two machines, then `reconcile`; record must equal history) | pending | pending | pending |
+| Aborted operation | S4 + M4 (Esc during a foreground build) | pending | **passed** | pending |
+| OI-1 race (0.2.1 fix) | S6 (two publishers acting as two machines, then `reconcile`; record must equal history) | pending | **passed** | pending |
 | V1 (web, best effort) | ACCEPTANCE.md, optional section | pending (optional) | | |
 | V8, V9 | not M003 (M004 and M006) | | | |
 
 Record results here from the machines' result files, fix issues, and release `gdt-v0.2.x`.
+
+**Laptop** (2026-12-15, owner's run; Windows PowerShell 5.1, Claude Code 2.1.347, GDT 0.2.1): automated 48 passed and 1 failed; manual M1–M9 and M11 passed; M10 pending. The failure was S8.3: it counted `session_ended` events before their asynchronous publication had finished, and all three arrived afterwards. That was a fault in the check, not in GDT; it is fixed to poll (GameDevTrackerTest `018bd40`). The owner's reviewer independently inspected the live GitHub records and confirmed correct attribution and history. The S6 pass is the first real-GitHub confirmation of the OI-1 fix. Also fixed: `Status.ps1` showed every session in one row on Windows PowerShell 5.1 (a display defect in the sandbox tool). V3 (closed terminal) was not reported.
 
 ## 4. Known limitations (not yet verified, or by design)
 
@@ -68,3 +70,19 @@ Record results here from the machines' result files, fix issues, and release `gd
 - In web sessions, reporting works only if GameDevTracker is attached to that session; there is no token there by design.
 - A session that dies without `SessionEnd` stays open until readers derive `stale` (12 h). There's no janitor.
 - Event comments accumulate on one issue per project. GitHub handles thousands, and readers page with `since`. Revisit in M006 if needed.
+
+## 5. M006A live dashboard
+
+FrogBoxGames branch `claude/dev-dashboard`, commit `ea761dd` (the FrogBoxGames repository is private; its docs/DEV-DASHBOARD.md describes the API). Production (`frogbox.games`, branch `main`) is **not** deployed.
+
+| Check | Result |
+|---|---|
+| Worker API against a fake GitHub (`npm run test:worker`): authority and schema validation, rejection of foreign, unmarked, v1 and PR records, project-record authority, test-record separation, `event_id` dedupe, per-kind latest results (delayed, tied, non-verified), every derived state, pagination, ETags and incremental reads, failure, unavailable and rate-limit handling, token never returned | **Passed** 46/46 (2026-12-15) |
+| Dashboard in Chromium at 360×700 against Worker-generated view models (`npm run test:dev`): live, sandbox, demo, empty, unavailable and stale states; attention ordering; filters; both views; no overflow; per-mode caches; service worker and offline start | **Passed** 57/57 |
+| Website smoke test (`npm test`) and `wrangler deploy --dry-run` | **Passed** 70/70; dry run clean |
+| Worker code reading the real GameDevTracker records (Node, through this session's GitHub proxy) | **Passed**: sandbox view shows the Tracker Sandbox and Tracker Test projects, 7 sessions, and latest build succeeded / check failed / test failed, equal to the project record's cache. The live view is empty (no non-test records exist). |
+| Cloudflare preview build (Workers Builds, version `1c365f78`) | **Passed** (build succeeded; `/dev/` and assets serve) |
+| Preview API with real data, **no token** | **Intermittent**: some requests returned the real sandbox records; most returned an honest `503` "GitHub rate limit reached (no GITHUB_TOKEN configured)", because GitHub's anonymous limit is shared per Cloudflare egress IP. Needs the `GITHUB_TOKEN` Worker secret (owner step). |
+| Production unchanged | **Verified**: `frogbox.games/api/gdt/status` returns 404 |
+| Owner's check on the Galaxy S21 | **Pending** |
+
