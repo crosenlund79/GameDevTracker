@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/crosenlund79/GameDevTracker/schema/event.v2.schema.json",
+  "title": "GDT event record v2",
+  "description": "Fenced json block in a comment on the project record (marker <!-- frogbox-gdt:event:v2 -->). Permanent history. Consumers must deduplicate by event_id. Heartbeats and activity changes are never events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "event_id",
+    "type",
+    "project_id",
+    "machine",
+    "session_id",
+    "at",
+    "gdt_version",
+    "gdt_commit"
+  ],
+  "properties": {
+    "schema": {
+      "const": "frogbox.gdt.event/2"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9]{14}-[0-9a-f]{16}$"
+    },
+    "type": {
+      "enum": [
+        "session_started",
+        "session_ended",
+        "commission_completed",
+        "result"
+      ]
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+      "description": "Stable opaque project id from config.json. Never derived from the display name or repository name."
+    },
+    "machine": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Normalised FROGBOX_MACHINE: desktop, laptop, shadow, web, or another slug; 'unknown' if unset."
+    },
+    "session_id": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_\\-]{1,80}$"
+        }
+      ],
+      "description": "null when the session identity was not known (never guessed)."
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    },
+    "gdt_version": {
+      "type": "string"
+    },
+    "gdt_commit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "GameDevTracker source commit the reporter was installed from (install.json), or null."
+    },
+    "source": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "session_started: SessionStart source (startup, resume, clear, fork)."
+    },
+    "reason": {
+      "type": "string",
+      "pattern": "^[a-z_]{1,40}$",
+      "description": "session_ended: SessionEnd reason."
+    },
+    "ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Z]{1,4}[0-9]{1,4}$",
+      "description": "commission_completed: optional milestone id such as M002."
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "result",
+        "started_at",
+        "finished_at",
+        "exit_code"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "build",
+            "check",
+            "test"
+          ]
+        },
+        "result": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "not_run",
+            "dry_run",
+            "aborted"
+          ],
+          "description": "succeeded/failed: verified outcome. not_run: the tool could not run (exit 3, missing tool, locked project). dry_run: a dry run; never a success. aborted: the wrapper died before recording an outcome."
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+        },
+        "finished_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "result"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "result"
+        ]
+      }
+    }
+  ]
+}

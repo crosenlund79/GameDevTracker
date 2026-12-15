@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/crosenlund79/GameDevTracker/schema/config.v2.schema.json",
+  "title": "GDT per-repository config v2 (.claude/gdt/config.json)",
+  "description": "Never published as-is. The installer creates it; public_name is required and never defaulted from the folder or repository name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project_id",
+    "public_name"
+  ],
+  "properties": {
+    "schema": {
+      "const": "frogbox.gdt.config/2"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "false = complete opt-out: nothing is recorded or sent."
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+      "description": "Stable opaque project id from config.json. Never derived from the display name or repository name."
+    },
+    "public_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[A-Za-z0-9 _.\\-]+$",
+      "description": "Public display name (alias allowed) from config.json public_name."
+    },
+    "tracker_repo": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.\\-]+/[A-Za-z0-9_.\\-]+$",
+      "default": "crosenlund79/GameDevTracker"
+    },
+    "lifecycle": {
+      "enum": [
+        "active",
+        "paused",
+        "released",
+        "archived"
+      ],
+      "default": "active"
+    },
+    "test": {
+      "type": "boolean",
+      "default": false,
+      "description": "Adds label gdt-test; consumers exclude test records."
+    }
+  }
+}

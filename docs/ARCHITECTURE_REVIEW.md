@@ -1,5 +1,7 @@
 # FrogBox infrastructure: cross-repository architecture review
 
+> **Historical document (M001).** Kept unchanged as the record of the 2026-12-15 review. The current architecture and decisions are in [DESIGN.md](DESIGN.md); what M002 resolved is mapped in [ROADMAP.md](ROADMAP.md#m002-architecture-hardening-gdt-020).
+
 **Date:** 2026-12-15. **Scope:** analysis and documentation only. No application code, issues, branches, deployments or games were changed. No Unity or Godot build was run.
 
 > This repository is **public**. This review therefore leaves out private inventory contents (repository names, artifact names) that it read in private branches.

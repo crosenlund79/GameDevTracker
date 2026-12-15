@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/crosenlund79/GameDevTracker/schema/session.v2.schema.json",
+  "title": "GDT session record v2",
+  "description": "Fenced json block in the body of an issue labelled gdt-session (marker <!-- frogbox-gdt:session:v2 -->). One issue per Claude Code session; live state only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "gdt_version",
+    "gdt_commit",
+    "project_id",
+    "project",
+    "machine",
+    "session_id",
+    "activity",
+    "operation",
+    "last_result",
+    "completed_at",
+    "started_at",
+    "updated_at",
+    "last_heartbeat",
+    "ended_at",
+    "seq"
+  ],
+  "properties": {
+    "schema": {
+      "const": "frogbox.gdt.session/2"
+    },
+    "gdt_version": {
+      "type": "string"
+    },
+    "gdt_commit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "GameDevTracker source commit the reporter was installed from (install.json), or null."
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+      "description": "Stable opaque project id from config.json. Never derived from the display name or repository name."
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[A-Za-z0-9 _.\\-]+$",
+      "description": "Public display name (alias allowed) from config.json public_name."
+    },
+    "machine": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Normalised FROGBOX_MACHINE: desktop, laptop, shadow, web, or another slug; 'unknown' if unset."
+    },
+    "session_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_\\-]{1,80}$"
+    },
+    "activity": {
+      "enum": [
+        "idle",
+        "working",
+        "waiting_for_input",
+        "interrupted",
+        "ended"
+      ],
+      "description": "Claude activity only. Builds and results are separate fields."
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "dry_run",
+            "started_at"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "build",
+                "check",
+                "test"
+              ]
+            },
+            "dry_run": {
+              "type": "boolean"
+            },
+            "started_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+            }
+          }
+        }
+      ],
+      "description": "Build activity: the operation currently running through 'gdt run', or null."
+    },
+    "last_result": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "result",
+            "finished_at"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "build",
+                "check",
+                "test"
+              ]
+            },
+            "result": {
+              "enum": [
+                "succeeded",
+                "failed",
+                "not_run",
+                "dry_run",
+                "aborted"
+              ],
+              "description": "succeeded/failed: verified outcome. not_run: the tool could not run (exit 3, missing tool, locked project). dry_run: a dry run; never a success. aborted: the wrapper died before recording an outcome."
+            },
+            "finished_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+            }
+          }
+        }
+      ],
+      "description": "This session's most recent result of any kind."
+    },
+    "completed_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+      "description": "Last explicit commission completion in this session."
+    },
+    "started_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    },
+    "updated_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+      "description": "Last change of any field except last_heartbeat."
+    },
+    "last_heartbeat": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+      "description": "Last time the reporter confirmed the session alive."
+    },
+    "ended_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Monotonic per session. Ignore a record whose seq is lower than one already seen."
+    }
+  }
+}

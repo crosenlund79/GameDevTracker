@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/crosenlund79/GameDevTracker/schema/project.v2.schema.json",
+  "title": "GDT project record v2",
+  "description": "Fenced json block in the body of the issue labelled gdt-project-record (marker <!-- frogbox-gdt:project:v2 -->). One per project_id; its comments are the project's event history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "project_id",
+    "project",
+    "lifecycle",
+    "latest_results",
+    "updated_at",
+    "gdt_version"
+  ],
+  "properties": {
+    "schema": {
+      "const": "frogbox.gdt.project/2"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+      "description": "Stable opaque project id from config.json. Never derived from the display name or repository name."
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[A-Za-z0-9 _.\\-]+$",
+      "description": "Public display name (alias allowed) from config.json public_name."
+    },
+    "lifecycle": {
+      "enum": [
+        "active",
+        "paused",
+        "released",
+        "archived"
+      ]
+    },
+    "latest_results": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "build",
+        "check",
+        "test"
+      ],
+      "properties": {
+        "build": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "result",
+                "finished_at",
+                "session_id",
+                "machine",
+                "event_id"
+              ],
+              "properties": {
+                "result": {
+                  "enum": [
+                    "succeeded",
+                    "failed"
+                  ]
+                },
+                "finished_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+                },
+                "session_id": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_\\-]{1,80}$"
+                    }
+                  ]
+                },
+                "machine": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z0-9-]+$",
+                  "description": "Normalised FROGBOX_MACHINE: desktop, laptop, shadow, web, or another slug; 'unknown' if unset."
+                },
+                "event_id": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "check": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "result",
+                "finished_at",
+                "session_id",
+                "machine",
+                "event_id"
+              ],
+              "properties": {
+                "result": {
+                  "enum": [
+                    "succeeded",
+                    "failed"
+                  ]
+                },
+                "finished_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+                },
+                "session_id": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_\\-]{1,80}$"
+                    }
+                  ]
+                },
+                "machine": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z0-9-]+$",
+                  "description": "Normalised FROGBOX_MACHINE: desktop, laptop, shadow, web, or another slug; 'unknown' if unset."
+                },
+                "event_id": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "test": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "result",
+                "finished_at",
+                "session_id",
+                "machine",
+                "event_id"
+              ],
+              "properties": {
+                "result": {
+                  "enum": [
+                    "succeeded",
+                    "failed"
+                  ]
+                },
+                "finished_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+                },
+                "session_id": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_\\-]{1,80}$"
+                    }
+                  ]
+                },
+                "machine": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z0-9-]+$",
+                  "description": "Normalised FROGBOX_MACHINE: desktop, laptop, shadow, web, or another slug; 'unknown' if unset."
+                },
+                "event_id": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Latest VERIFIED result (succeeded or failed) of each kind across all sessions and machines. not_run, dry_run and aborted never replace it."
+    },
+    "updated_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    },
+    "gdt_version": {
+      "type": "string"
+    }
+  }
+}

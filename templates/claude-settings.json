@@ -5,8 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1\" hook SessionStart ; bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook SessionStart",
-            "timeout": 15
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook SessionStart",
+            "timeout": 10
           }
         ]
       }
@@ -16,8 +16,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1\" hook UserPromptSubmit ; bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook UserPromptSubmit",
-            "timeout": 15
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook UserPromptSubmit",
+            "timeout": 10
           }
         ]
       }
@@ -28,8 +28,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1\" hook PreToolUse ; bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook PreToolUse",
-            "timeout": 15
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook PreToolUse",
+            "timeout": 10
           }
         ]
       }
@@ -39,8 +39,20 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1\" hook PostToolUse ; bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook PostToolUse",
-            "timeout": 15,
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook PostToolUse",
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook PostToolUseFailure",
+            "timeout": 10,
             "async": true
           }
         ]
@@ -52,8 +64,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1\" hook Notification ; bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook Notification",
-            "timeout": 15
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook Notification",
+            "timeout": 10
           }
         ]
       }
@@ -63,8 +75,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1\" hook Stop ; bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook Stop",
-            "timeout": 15
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook Stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook StopFailure",
+            "timeout": 10
           }
         ]
       }
@@ -74,8 +97,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1\" hook Interrupt ; bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook Interrupt",
-            "timeout": 15
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook Interrupt",
+            "timeout": 10
           }
         ]
       }
@@ -85,8 +108,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1\" hook SessionEnd ; bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook SessionEnd",
-            "timeout": 10
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh\" hook SessionEnd",
+            "timeout": 8
           }
         ]
       }

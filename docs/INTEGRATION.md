@@ -1,82 +1,69 @@
-# Integrating a game repository (Unity / Godot)
+# Integrating a repository
 
-Once a repo is integrated, open PowerShell in it and run `claude`. Status reporting happens automatically through repository-level hooks. There's no launcher.
+Once a repository is integrated, `claude` sessions in it report automatically through repository-level hooks. There's no launcher and nothing to run per session.
 
-## Install (once per game repo)
+## Install, upgrade, reconfigure, uninstall
 
-From a clone of GameDevTracker:
+Everything goes through the one installer, run from a GameDevTracker clone. Each command is safe to repeat. Add `-DryRun` to any of them to see the plan without changing anything.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -ProjectName "My Game"
+# install or upgrade from a release (recommended)
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -PublicName "My Game" -Ref gdt-v0.2.0
+
+# later upgrades keep config.json; only the release changes
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.1
+
+# public alias, opt-out, lifecycle
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.0 -PublicName "Codename Fox"
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.0 -Disable
+
+# remove everything GDT added (prints the project_id, to keep history on a reinstall)
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Uninstall
 ```
 
-This adds the following to the game repo:
+| In the target repository | Class | Notes |
+|---|---|---|
+| `.claude/gdt/gdt.sh`, `gdt.ps1` | managed | Replaced on upgrade. A local edit is backed up to `.claude/gdt/backup/<stamp>/` (ignored by git). |
+| `.claude/gdt/install.json` | managed | Version, source tag, source commit and hashes. Rewritten only when one of them changes. |
+| `.claude/gdt/config.json` | project-owned | `project_id` (generated once, opaque), `public_name` (required, never from the folder name), `enabled`, `lifecycle`, `tracker_repo`, `test`. |
+| `.claude/settings.json` | merged | Only GDT hook handlers (command path `.claude/gdt/gdt.*`) are replaced; v1 handlers are removed. All other hooks and settings are kept. |
+| `CLAUDE.md` | merged | A marked `FrogBox GDT` block ([templates/CLAUDE.gdt.md](../templates/CLAUDE.gdt.md)). Edits inside the markers are a CONFLICT unless `-Force`. |
+| `.gitattributes` | merged | Marked block `.claude/gdt/*.sh text eol=lf`. |
 
-| file | purpose |
-|---|---|
-| `.claude/gdt/gdt.ps1` | Windows reporter (PowerShell 5.1+) |
-| `.claude/gdt/gdt.sh` | Linux / Claude Code web reporter (bash, curl, jq) |
-| `.claude/gdt/config.json` | `project_name` (the public display name) and `tracker_repo` |
-| `.claude/gdt/VERSION` | GDT infrastructure version |
-| `.claude/settings.json` | the hooks, from [`templates/claude-settings.json`](../templates/claude-settings.json) |
-
-If `.claude/settings.json` already has a `hooks` section, the installer leaves it alone. Merge the template by hand.
-
-Then:
-1. Append [`templates/CLAUDE.gdt.md`](../templates/CLAUDE.gdt.md) to the game repo's `CLAUDE.md`, and fill in the real build command.
-2. Commit `.claude/gdt/`, `.claude/settings.json` and `CLAUDE.md`.
-3. Check that `.claude/gdt/gdt.sh` keeps LF line endings. If needed, add `*.sh text eol=lf` to the game repo's `.gitattributes`.
-
-To update, re-run the installer. It overwrites the scripts and keeps `config.json`.
+Exit codes: 0 ok, 1 error (nothing changed), 2 finished with conflicts. The installer never commits; review and commit the changes yourself.
 
 ## How the hooks run
 
-Each hook runs the same command line on every platform:
+Every hook uses one command line: `bash "${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh" hook <Event>`.
+- **Linux and Claude Code on the web:** `gdt.sh` reports.
+- **Windows:** Claude Code runs hooks in Git Bash, and `gdt.sh` hands over to `gdt.ps1` (Windows PowerShell 5.1). Git for Windows is required.
+- **WSL:** the Linux path.
 
-```
-powershell.exe ... -File "${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.ps1" hook <Event> ; bash "${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.sh" hook <Event>
-```
+Events: `SessionStart`, `UserPromptSubmit`, `PreToolUse` (AskUserQuestion), `PostToolUse` and `PostToolUseFailure` (async), `Notification` (permission and elicitation), `Stop`, `StopFailure`, `Interrupt`, `SessionEnd`. Each hook exits 0 and never blocks Claude.
 
-- **Windows with Git Bash** (the Claude Code default): `gdt.ps1` reports, and `gdt.sh` exits immediately when it detects Windows.
-- **Windows without Git Bash:** hooks run in PowerShell. `gdt.ps1` reports, but the trailing `bash` part may show a harmless hook error.
-- **Linux / web:** `powershell.exe` isn't found, which is harmless, and `gdt.sh` reports.
+## Commands (for Claude, scripts and people)
 
-Events used:
-- `SessionStart`
-- `UserPromptSubmit`
-- `PreToolUse` (only for `AskUserQuestion`)
-- `PostToolUse` (async)
-- `Notification` (permission and elicitation types)
-- `Stop`
-- `Interrupt`
-- `SessionEnd`
+Use `bash .claude/gdt/gdt.sh ...`, or `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/gdt/gdt.ps1 ...` from PowerShell.
 
-Every hook exits 0 and never blocks Claude.
+| Command | Effect |
+|---|---|
+| `run --kind build\|check\|test [--dry-run] -- <command>` | Runs the command, records the operation and its outcome, and returns the command's exit code. `build`, `check` and `test` are short aliases. |
+| `result --kind K --result succeeded\|failed\|not_run [--dry-run]` | Records an outcome a script already knows. |
+| `commission completed [--ref M002]` | The commission is finished and verified. This is never inferred from Claude finishing a reply. |
+| `show` | Local state of the current session, auth mode, pending events. Never shows secrets. |
 
-## Builds and completion
+Attribution: `--session <id>` or `GDT_SESSION_ID` (set automatically for Claude's tools). Without either, results are recorded for the project with no session, and a commission isn't recorded.
 
-Build results come only from real build commands run through the wrapper. It reports `building` and then `build_succeeded` or `build_failed` from the command's exit code, which it passes through.
-
-Unity:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .claude/gdt/gdt.ps1 build -- "C:\Program Files\Unity\Hub\Editor\6000.0.0f1\Editor\Unity.exe" -batchmode -quit -projectPath . -executeMethod BuildScript.Build -logFile build.log
-```
-
-Godot:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .claude/gdt/gdt.ps1 build -- godot --headless --export-release "Windows Desktop" build/MyGame.exe
-```
-
-Linux / web:
+Examples (placeholders; use the project's real command):
 
 ```bash
-bash .claude/gdt/gdt.sh build -- godot --headless --export-release "Linux" build/MyGame.x86_64
+bash .claude/gdt/gdt.sh run --kind test -- <test command>
+bash .claude/gdt/gdt.sh run --kind build --dry-run -- <build script> -DryRun
 ```
 
-Commission completion is explicit, never inferred from Claude finishing a reply:
+## Requirements for engine packs (M004)
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .claude/gdt/gdt.ps1 set completed
-```
+- **Exit codes:** 0 succeeded, 3 not run (tool missing, project open or locked), anything else failed.
+- **Dry runs** must never report success. Run them with `--dry-run`, or pass `-DryRun` / `--dry-run` (auto-detected).
+- **Self-reporting** pack scripts call `gdt result` only when `.claude/gdt/` exists **and** `GDT_SESSION_ID` is set. Claude then runs them directly, without the wrapper.
+- **Engine packs don't vendor GDT files.** They point to this installer.

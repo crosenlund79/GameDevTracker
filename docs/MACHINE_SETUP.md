@@ -1,33 +1,32 @@
 # Machine setup
 
-You set up each machine (Desktop, Laptop, Shadow PC, Claude Code Web) once. Game repos need nothing machine-specific.
+Set up each machine once. Game repositories need nothing machine-specific.
 
-## 1. Tracker token (once, shared by all machines)
+## Requirements
+
+| Machine | Reporting | Needs |
+|---|---|---|
+| Desktop, Laptop, Shadow PC | **mandatory** | Windows PowerShell 5.1 (built in), **Git for Windows** (Claude Code runs hooks in its Git Bash), Claude Code **2.1.335 or later** (`Interrupt` hook; 2.1.296 or later for `GDT_SESSION_ID` in the PowerShell tool), `FROGBOX_MACHINE`, `FROGBOX_TRACKER_TOKEN` |
+| Claude Code on the web | best effort | nothing to configure; see §3 |
+
+## 1. Tracker token (once, shared by the Windows machines)
 
 Create a **fine-grained personal access token** as `crosenlund79` at GitHub → Settings → Developer settings → Fine-grained tokens:
+- **Repository access:** only `GameDevTracker`.
+- **Permissions:** Repository → **Issues: Read and write**. Metadata read is added automatically. Nothing else.
+- **Expiry:** your choice. When it expires, reporting stops quietly; development is never blocked.
 
-- **Resource owner:** crosenlund79
-- **Repository access:** Only select repositories → `GameDevTracker`
-- **Permissions:** Repository → **Issues: Read and write**. Metadata: read is added automatically. Nothing else.
-- **Expiry:** your choice. When it expires, reporting silently stops; development is never blocked.
+Only the repository owner's writes are authoritative (see [PROTOCOL.md](PROTOCOL.md#authority-rule-readers-must-apply)).
 
-Only tokens of the repo owner produce authoritative records (see [PROTOCOL.md](PROTOCOL.md#authority-rule-consumers-must-apply)).
+## 2. Windows machines
 
-## 2. Windows machines (Desktop, Laptop, Shadow PC)
-
-You need:
-- Windows PowerShell 5.1 (built in).
-- Git for Windows (Claude Code recommends it anyway).
-
-Nothing else to install. You don't need to change the execution policy, because the hooks pass `-ExecutionPolicy Bypass` per call.
-
-If `FROGBOX_MACHINE` and `FROGBOX_TRACKER_TOKEN` already exist as user environment variables, skip to the check. Otherwise, in PowerShell:
+If `FROGBOX_MACHINE` and `FROGBOX_TRACKER_TOKEN` already exist as user environment variables, skip to the check. The machine name is normalised: `Desktop`, `Laptop`, `ShadowPC` / `Shadow PC` become `desktop`, `laptop`, `shadow`.
 
 ```powershell
-[Environment]::SetEnvironmentVariable('FROGBOX_MACHINE', 'Desktop', 'User')   # Laptop, ShadowPC, ...
+[Environment]::SetEnvironmentVariable('FROGBOX_MACHINE', 'Desktop', 'User')   # Laptop, ShadowPC
 ```
 
-The next block sets the token without echoing it:
+Set the token without echoing it:
 
 ```powershell
 $s = Read-Host 'Tracker token' -AsSecureString
@@ -36,33 +35,29 @@ $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
 [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b); Remove-Variable s, b
 ```
 
-Open a **new** terminal, then check (this prints only True/False and the machine name, never the token):
+Open a **new** terminal and check. This prints only the machine name and True/False:
 
 ```powershell
 "$env:FROGBOX_MACHINE / token set: $([bool]$env:FROGBOX_TRACKER_TOKEN)"
 ```
 
-Optional live check from a clone of this repo. It creates a "Tracker Test" issue, verifies it through the public API and closes it:
+Optional live check from a clone of this repository. It creates a "Tracker Test" session issue (labelled `gdt-test`), checks it through the public API and closes it:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/smoke-test.ps1
 ```
 
-## 3. Claude Code on the web (unverified)
+## 3. Claude Code on the web (best effort)
 
-The Linux port `gdt.sh` (bash, curl, jq) passed the same live smoke test in a Claude Code web container. The real web wiring hasn't been verified yet:
-
-- Set `FROGBOX_MACHINE=ClaudeWeb` in the cloud environment's environment variables.
-- Environment variables are stored in plain text, so decide deliberately how to supply `FROGBOX_TRACKER_TOKEN`. Options:
-  - an environment variable, accepting the plain-text storage
-  - a network secret for `api.github.com`, if the environment offers one
-- The environment's network policy must allow `api.github.com`.
-- Unverified: that project `.claude/settings.json` hooks fire in web sessions, and that the session's GitHub proxy lets the token through. Without a token, reporting is simply off.
+- **Don't store `FROGBOX_TRACKER_TOKEN` in cloud environments.** Environment variables there are plain text, and the token isn't needed.
+- Without a token, the reporter relies on the session's GitHub proxy. Writes succeed only when **GameDevTracker is one of the session's repositories** (verified 2026-12-15). Otherwise they're refused, logged and ignored.
+- The machine is reported as `web` automatically (`CLAUDE_CODE_REMOTE`); `FROGBOX_MACHINE` isn't needed.
+- A web session can end without `SessionEnd` when its container is reclaimed. Readers then mark it `stale` after 12 h.
 
 ## Troubleshooting
 
-The local log contains no token, prompts or other secrets. It lives at:
-- Windows: `%LOCALAPPDATA%\FrogBox\gdt\gdt.log`
-- Linux: `~/.local/state/frogbox-gdt/gdt.log`
+The local log contains no token, prompts or paths:
+- Windows: `%LOCALAPPDATA%\FrogBox\gdt\v2\gdt.log`
+- Linux and web: `~/.local/state/frogbox-gdt/v2/gdt.log`
 
-From a game repo, `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/gdt/gdt.ps1 show` prints the current session's record and its issue number.
+From a game repository, `bash .claude/gdt/gdt.sh show` (or `gdt.ps1 show`) prints the current session's record, the auth mode and the number of pending events. `GDT_DISABLE=1` turns reporting off on a machine.
