@@ -16,7 +16,7 @@ Static checks: `gdt.ps1`, `install.ps1` and `smoke-test.ps1` are ASCII-only and 
 
 | Other offline check | Command | Last result (2026-12-15) |
 |---|---|---|
-| Sandbox acceptance runner self-test | in GameDevTrackerTest: `pwsh -File acceptance/Run-Acceptance.ps1 -ApiUrl http://127.0.0.1:PORT` against `tools/mock-github.py` | **47 passed, 0 failed, 1 informational** (PowerShell 7.4 on Linux; real dispatcher `bash .claude/gdt/gdt.sh` of the installed `gdt-v0.2.0`; S6 race probe 0 of 3 at zero latency) |
+| Sandbox acceptance runner self-test | in GameDevTrackerTest: `pwsh -File acceptance/Run-Acceptance.ps1 -ApiUrl http://127.0.0.1:PORT` against `tools/mock-github.py` | GDT 0.2.1: **49 passed, 0 failed** (PowerShell 7.4 on Linux; real dispatcher `bash .claude/gdt/gdt.sh` of the installed `gdt-v0.2.1`; S6 two-publisher merges matched history in 3 of 3 rounds, `reconcile` passed). With 0.2.0: 47 passed, 1 informational. |
 | OI-1 race reproduction | `bash tools/race-repro.sh ROUNDS LATENCY sh\|ps1\|mixed` (exit 1 on any lost update) | GDT 0.2.0: **reproduced**, 5 of 5 rounds lost a result at 0.5 s and at 0.1 s. GDT 0.2.1: **0 lost updates** in 5 of 5 rounds for each of bash, PowerShell and mixed (bash + PowerShell), at 0.5 s and at 0.1 s latency (30 rounds in total) |
 
 The acceptance scripts in GameDevTrackerTest (`acceptance/*.ps1`, `sim/sim.ps1`) follow the same Windows PowerShell 5.1 rules (static check passed).
@@ -27,7 +27,7 @@ The acceptance scripts in GameDevTrackerTest (`acceptance/*.ps1`, `sim/sim.ps1`)
 |---|---|
 | `tools/smoke-test.sh` from a Claude Code **web** session with GameDevTracker attached, **no token** (proxy path) | **Passed**, 20/20 (2026-12-15). Session issue #8 (closed), test project record #9. Records are `user.login = crosenlund79` via the Claude GitHub App. The proxy appends a footer after the JSON block; parsing is unaffected. |
 | `tools/smoke-test.ps1` with a token on Windows | **Not run** (needs the owner's machine). M003. |
-| GameDevTrackerTest installed from tag `gdt-v0.2.0` (clean tag checkout, `-TestProject`) | **Done** (2026-12-15). `install.json` records `gdt-v0.2.0` / `c5e14dc`. Project "Tracker Sandbox", opaque `project_id`, `gdt-test`. |
+| GameDevTrackerTest installed from tag `gdt-v0.2.0` (clean tag checkout, `-TestProject`), then upgraded to `gdt-v0.2.1` | **Done** (2026-12-15). The upgrade changed only `gdt.sh`, `gdt.ps1` and `install.json`; config, hooks and managed blocks were unchanged. `install.json` records `gdt-v0.2.1` / `6e392cf`. Project "Tracker Sandbox", opaque `project_id`, `gdt-test`. Sandbox commit `de1e480`. |
 | Any Unity or Godot build, compile check or test | **Not run**, by scope. Nothing reports or claims an engine result. |
 
 ## 3. M003 checklist (real world)

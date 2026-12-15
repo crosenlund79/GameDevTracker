@@ -55,7 +55,7 @@ Goal: prove GDT 0.2.x on real machines with no engine before any engine pack dep
 | Item | Status |
 |---|---|
 | Write access for this thread to all five repositories | **Verified**: push access attached for GameDevTracker, GameDevTrackerTest, `_StarterUnityPack`, `_StarterGodotPack` and FrogBoxGames. Only GameDevTracker and GameDevTrackerTest were written to. Sessions can't push tags, create releases or change repository settings (the session's GitHub proxy refuses them), so the owner does those. |
-| GameDevTrackerTest prepared from the released infrastructure | **Done**: installed by the release installer from a clean checkout of tag `gdt-v0.2.0`, then upgraded in place to `gdt-v0.2.1`. `install.json` records the tag and commit. Published as "Tracker Sandbox" with the `gdt-test` label. |
+| GameDevTrackerTest prepared from the released infrastructure | **Done**: installed by the release installer from a clean checkout of tag `gdt-v0.2.0`, then upgraded in place to `gdt-v0.2.1` (sandbox commit `de1e480`). `install.json` records the tag and commit. Published as "Tracker Sandbox" with the `gdt-test` label. |
 | Engine-free simulated operations | **Done**: `sim/sim.ps1` and `sim/sim.sh` cover succeeded, failed, not run (exit 3), dry run, long-running and aborted runs. Missing-tool not_run comes from the wrapper. |
 | Concurrent sessions, unattributed runs, network interruption | **Done**: acceptance scenarios S5 and S7, plus manual M7 and M8 |
 | One-command acceptance and Windows instructions | **Done**: `ACCEPTANCE.md`. Setup is one command (`Setup-Machine.ps1`), the automated run is one command (`Run-Acceptance.ps1`, S0–S9), the live view is `Status.ps1`, then 11 manual checks with Claude Code. Results go to `acceptance/results/<machine>.md`. |

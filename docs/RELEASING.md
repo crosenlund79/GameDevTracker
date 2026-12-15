@@ -46,19 +46,24 @@ Distribution is pinned. Game repositories vendor the reporter from a **release t
 
 ## State of the repository
 
-- `main` was created from the completed M002 work (commit `c5e14dc`), as the owner approved on 2026-12-15. Later commits on `main` are documentation and test tooling only.
-- Release `gdt-v0.2.0` is commit `c5e14dc90e3759a17bb2f386be1f193af420e3f6`, and GameDevTrackerTest was installed from it. Claude Code sessions can't push tags, create releases or change repository settings (the session's GitHub proxy refuses them). **Two owner steps are pending:**
-  1. Publish the tag. In any clone of GameDevTracker:
+| Release | Commit | Notes |
+|---|---|---|
+| `gdt-v0.2.0` | `c5e14dc90e3759a17bb2f386be1f193af420e3f6` | M002, protocol v2 |
+| `gdt-v0.2.1` | `6e392cf248cabb084fd573b5690701881f5cdf57` | OI-1 fix. GameDevTrackerTest runs it (sandbox commit `de1e480`). |
+
+- `main` holds both releases. Later commits on `main` are documentation only.
+- Claude Code sessions can't push tags, create releases or change repository settings (the session's GitHub proxy refuses them). **Owner steps, pending:**
+  1. Publish both tags at their exact commits, not the tip of `main`. In any clone of GameDevTracker:
 
      ```bash
      git fetch origin
      git tag -a gdt-v0.2.0 c5e14dc90e3759a17bb2f386be1f193af420e3f6 -m "GDT 0.2.0 (protocol v2, M002 architecture hardening)"
-     git push origin gdt-v0.2.0
+     git tag -a gdt-v0.2.1 6e392cf248cabb084fd573b5690701881f5cdf57 -m "GDT 0.2.1 (OI-1 fix: history-authoritative latest results)"
+     git push origin gdt-v0.2.0 gdt-v0.2.1
      ```
 
-     Alternatively, use GitHub → Releases → Draft a new release → tag `gdt-v0.2.0` → target: *Recent commits* → `c5e14dc`. Don't target the tip of `main`.
   2. Make `main` the default branch: GitHub → Settings → General → Default branch → switch to `main` → Update.
 - The earlier session branches are kept unchanged:
   - `claude/ecstatic-einstein-crgstl` for M001, currently the default branch;
   - `claude/elegant-babbage-x0xyzq` for the review;
-  - `claude/quirky-keller-vxl7x8` for M002 and M003.
+  - `claude/quirky-keller-vxl7x8` for M002, M003 and 0.2.1.
