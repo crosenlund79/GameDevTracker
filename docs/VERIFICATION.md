@@ -96,9 +96,11 @@ GDT itself is unchanged (0.2.1, tag `gdt-v0.2.1`). Nothing here ran Unity or God
 | Unity pack 1.1.0 `tools/Test-Pack.ps1` (PowerShell 7, Linux), with `FROGBOX_TEST_GDT_SOURCE` pointing at a clone that has the tag. Covers: the 1.0.0 checks; self-reporting only with a session id and `.claude/gdt/config.json`; kinds check, test and build with their arguments; exit codes kept; dry runs not reported; no recursion; tracker dry run writes nothing; tracker install keeps existing plugins, hooks and `CLAUDE.md`; the pinned version is recorded; an upgrade at the same pin changes nothing; `tracker.ps1` re-run is idempotent | **Passed** 109/109 (2026-12-15) |
 | Unity pack end to end: install with `-TrackerName` from the GitHub tag, then a tracked `check.ps1` with the real reporter (`GDT_PUBLISH=dry-run`, no Unity) | **Passed**: exit 3, recorded as check `not_run`; `build.ps1 -DryRun` not recorded |
 | Godot pack 1.3.0 `tools/tracker.ps1` (PowerShell 7): refuses the pack itself and a folder without `project.godot`; installs into a scratch game; re-run idempotent (clean `git status`) | **Passed** |
-| Stronghold and The Architects: installer from a clean `gdt-v0.2.1` checkout; re-run reports 7 items unchanged; existing settings, instructions and attributes kept | **Passed** |
-| The Architects test command through `gdt run --kind test` in a container without Godot (publishing in dry-run mode) | Exit 127 kept, recorded as `not_run`. **A real test run is pending** (owner machine). |
-| Push with `[skip ci]` to The Architects' development branch | **Passed**: no workflow run for the commit |
+| Stronghold and the legacy Godot The Architects: installer from a clean `gdt-v0.2.1` checkout; re-run reports 7 items unchanged; existing settings, instructions and attributes kept | **Passed** |
+| Legacy Godot The Architects: test command through `gdt run --kind test` in a container without Godot (publishing in dry-run mode) | Exit 127 kept, recorded as `not_run` |
+| Pilot change: The Architects (Unity) and Pocket Pistons installed from the same clean tag checkout; re-run reports 7 items unchanged; existing plugin setting, instructions and attributes kept | **Passed** |
+| Stronghold and legacy The Architects excluded: `-Disable` changes only `enabled` in `config.json`; `gdt show` reports "reporting disabled". Neither had published a record (the tracker held only the two `gdt-test` projects). | **Passed** |
+| Pushes with `[skip ci]` to the Godot repositories' development branches | **Passed**: no workflow runs |
 | Dashboard preview (FrogBoxGames `claude/dev-dashboard`, unchanged): `auth: token`; live mode has no test records; sandbox mode shows Tracker Sandbox and Tracker Test; Worker 46/46; UI 57/57 (local `wrangler dev`) | **Passed** |
 | Windows PowerShell 5.1: the packs' `tracker.ps1` and self-reporting (`powershell.exe` and `gdt.ps1` path) | **Pending** (owner's first sessions) |
-| Real sessions in Stronghold and The Architects shown in live mode; recorded outcomes match reality | **Pending** (owner) |
+| Real sessions in The Architects (Unity) and Pocket Pistons shown in live mode; recorded outcomes match reality | **Pending** (owner) |
