@@ -45,9 +45,9 @@ Independent fields:
 - `succeeded` / `failed`: verified outcome. Only these two update the project's `latest_results`.
 - `not_run`: the operation couldn't run (exit 3, missing tool, locked project, couldn't start).
 - `dry_run`: a dry run. It's never a success.
-- `aborted`: the wrapper died before recording an outcome.
+- `aborted`: interrupted before a verified outcome: the wrapper died, or the wrapped command was interrupted or killed (exit `130`, `137`, `143`, or `0xC000013A` on Windows).
 
-**Exit-code convention for FrogBox scripts and wrapped commands:** `0` succeeded, `3` not run, anything else failed. `126`/`127` are also treated as not run.
+**Exit-code convention for FrogBox scripts and wrapped commands:** `0` succeeded, `3` not run, anything else failed. `126`/`127` are also treated as not run, and `130`/`137`/`143` (and `0xC000013A` on Windows) as aborted.
 
 ## Events (history)
 

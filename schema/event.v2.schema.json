@@ -116,7 +116,7 @@
             "dry_run",
             "aborted"
           ],
-          "description": "succeeded/failed: verified outcome. not_run: the tool could not run (exit 3, missing tool, locked project). dry_run: a dry run; never a success. aborted: the wrapper died before recording an outcome."
+          "description": "succeeded/failed: verified outcome. not_run: the tool could not run (exit 3, missing tool, locked project). dry_run: a dry run; never a success. aborted: interrupted before a verified outcome (the wrapper died, or the command was interrupted or killed: exit 130, 137, 143, or 0xC000013A on Windows)."
         },
         "started_at": {
           "type": [

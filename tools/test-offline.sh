@@ -86,6 +86,10 @@ ok "--dry-run is dry_run" "$(rec A .last_result.result)" dry_run
 "${G[@]}" build -- sh -c 'exit 0' -DryRun; settle
 ok "-DryRun argument detected" "$(rec A .last_result.result)" dry_run
 ok "dry runs never become a successful build record" "$(events | jq '[.[]|select(.type=="result" and .result.kind=="build" and .result.result=="succeeded")]|length')" 1
+"${G[@]}" build -- sh -c 'exit 130'; ok "rc 130 passed through" $? 130; settle
+ok "interrupted (130) is aborted" "$(rec A .last_result.result)" aborted
+"${G[@]}" build -- sh -c 'exit 143'; settle
+ok "killed (143) is aborted and keeps latest verified build" "$(rec A .last_result.result)/$(proj .latest_results.build.result)" aborted/succeeded
 "${G[@]}" test -- sh -c 'exit 7'; ok "rc 7 passed through" $? 7; settle
 ok "test failed" "$(proj .latest_results.test.result)/$(proj .latest_results.build.result)" failed/succeeded
 ok "check latest from earlier" "$(proj .latest_results.check.result)" failed

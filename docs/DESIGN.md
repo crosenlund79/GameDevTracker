@@ -2,7 +2,7 @@
 
 This is the current architecture of the FrogBox status register, and the log of approved decisions. The wire format is in [PROTOCOL.md](PROTOCOL.md), the plan in [ROADMAP.md](ROADMAP.md), and what is and isn't verified in [VERIFICATION.md](VERIFICATION.md). [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) is the historical review (2026-12-15) that this design answers.
 
-Current version: GDT **0.2.2**, protocol **v2**.
+Current version: GDT **0.2.3**, protocol **v2**.
 
 ## 1. Shape
 
@@ -73,7 +73,7 @@ A result with no known identity is still recorded honestly at **project** level,
 | `failed` | any other exit code | yes |
 | `not_run` | exit 3 (the FrogBox "not run" code: tool missing, project locked), 126/127, or the command couldn't start | no |
 | `dry_run` | `--dry-run`, or any wrapped argument matching `-DryRun` / `--dry-run` | no, and never a success |
-| `aborted` | the wrapper died before recording an outcome (detected by any later hook or heartbeat) | no |
+| `aborted` | the wrapper died before recording an outcome (detected by any later hook or heartbeat), or the wrapped command was interrupted or killed: exit 130/137/143, or `0xC000013A` on Windows (0.2.3) | no |
 
 `gdt result --kind K --result succeeded|failed|not_run [--dry-run]` lets scripts that know their outcome report directly. This is the interface for the Unity and Godot packs (M004).
 
@@ -135,7 +135,7 @@ Approved by the owner in the M002 commission (2026-12-15) unless marked *impleme
 | AD-13 | Public dashboard viewing needs no authentication; administration does. Use a cached route on the existing Cloudflare Worker. Keep the approved website interface. No production deployment yet (M006). |
 | AD-14 | *Implementation choice:* the history lives as comments on one project record per project. Comments are append-only, so concurrent sessions never contend. It's one place per project for M006 statistics. |
 | AD-15 | *Implementation choice:* a result without a known session is recorded at project level with `session_id: null`, rather than dropped. |
-| AD-16 | *Implementation choice:* a result value `aborted` for operations whose wrapper died. This is more honest than `failed`, and it never replaces a verified result. |
+| AD-16 | *Implementation choice:* a result value `aborted` for operations whose wrapper died, and since 0.2.3 for interrupted or killed commands. This is more honest than `failed`, and it never replaces a verified result. |
 | AD-17 | *Implementation choice:* commissions are published without free text. Only an optional milestone id such as `M002` (`^[A-Z]{1,4}[0-9]{1,4}$`) is allowed, so no private title can leak. |
 | AD-18 | *Implementation choice:* the project id is opaque (`p-` + 10 hex) by default, so it can never reveal a private repository name. |
 | AD-19 | Approved by the owner (2026-12-15, OI-1): permanent event history is the authoritative source of truth for latest results. The project record's `latest_results` is a recoverable cache, reconciled per kind from history by every writer and verified after each write. Readers that need exactness derive from history. |

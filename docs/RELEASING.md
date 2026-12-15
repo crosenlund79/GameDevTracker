@@ -51,8 +51,9 @@ Distribution is pinned. Game repositories vendor the reporter from a **release t
 | `gdt-v0.2.0` | `c5e14dc90e3759a17bb2f386be1f193af420e3f6` | M002, protocol v2 |
 | `gdt-v0.2.1` | `6e392cf248cabb084fd573b5690701881f5cdf57` | OI-1 fix. GameDevTrackerTest runs it (sandbox commit `de1e480`). |
 | `gdt-v0.2.2` | `2267a21e8275512851ee2d230588c66c41b9faeb` | Standard Claude Code on the web startup in the managed `CLAUDE.md` block. Pinned by Unity pack 1.1.1 and 1.1.2, and Godot pack 1.3.1 and 1.3.2. |
+| `gdt-v0.2.3` | *(release commit, see below)* | M008: interrupted commands record `aborted`; operations handover, GitHub convention, adoption prompt. Pinned by Unity pack 1.2.0 and Godot pack 1.4.0. |
 
-- `main` holds all three releases. Later commits on `main` are documentation only.
+- `main` holds all four releases. Later commits on `main` are documentation only.
 - Claude Code sessions can't push tags, create releases or change repository settings (the session's GitHub proxy refuses them). **Owner steps, pending:**
   1. `gdt-v0.2.0` and `gdt-v0.2.1` are published. Publish `gdt-v0.2.2` at its exact commit, not the tip of `main`. In any clone of GameDevTracker:
 

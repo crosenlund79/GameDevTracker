@@ -24,7 +24,7 @@ if ($args.Count -gt 0) { $Command = [string]$args[0]; $Rest = @($args | Select-O
 
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 6) { Remove-TypeData -TypeName System.Array -ErrorAction SilentlyContinue }
-$GDT_VERSION = '0.2.2'
+$GDT_VERSION = '0.2.3'
 $S_SESSION = 'frogbox.gdt.session/2'
 $S_EVENT = 'frogbox.gdt.event/2'
 $S_PROJECT = 'frogbox.gdt.project/2'
@@ -645,7 +645,9 @@ switch ($Command) {
     $ErrorActionPreference = 'Stop'
     if ($CFG) {
       try {
-        if ($O.dry) { $r = 'dry_run' } elseif ($code -eq 0) { $r = 'succeeded' } elseif ($notStarted -or @(3, 126, 127) -contains $code) { $r = 'not_run' } else { $r = 'failed' }
+        if ($O.dry) { $r = 'dry_run' } elseif ($code -eq 0) { $r = 'succeeded' } elseif ($notStarted -or @(3, 126, 127) -contains $code) { $r = 'not_run' }
+        elseif (@(130, 137, 143, -1073741510, 3221225786) -contains $code) { $r = 'aborted' }   # interrupted (Ctrl+C, killed): no verified outcome
+        else { $r = 'failed' }
         RecordResult $sid $O.kind $r $started ([int]$code)
       } catch { Log "run end: $($_.Exception.Message)" }
     }

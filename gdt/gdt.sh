@@ -19,7 +19,7 @@ case "$(uname -s 2>/dev/null)" in
     exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$ps1" "$@" ;;
 esac
 
-GDT_VERSION=0.2.2
+GDT_VERSION=0.2.3
 S_SESSION=frogbox.gdt.session/2
 S_EVENT=frogbox.gdt.event/2
 S_PROJECT=frogbox.gdt.project/2
@@ -463,7 +463,9 @@ case "$cmd" in
     fi
     "${ARGV[@]}"; rc=$?
     if [ $ENABLED = 1 ]; then
-      if $DRY; then r=dry_run; elif [ $rc -eq 0 ]; then r=succeeded; elif [ $rc -eq 3 ] || [ $rc -eq 126 ] || [ $rc -eq 127 ]; then r=not_run; else r=failed; fi
+      if $DRY; then r=dry_run; elif [ $rc -eq 0 ]; then r=succeeded; elif [ $rc -eq 3 ] || [ $rc -eq 126 ] || [ $rc -eq 127 ]; then r=not_run
+      elif [ $rc -eq 130 ] || [ $rc -eq 137 ] || [ $rc -eq 143 ]; then r=aborted   # interrupted or killed: no verified outcome
+      else r=failed; fi
       record_result "$sid" "$KIND" "$r" "$started" "$rc"
     fi
     exit $rc ;;
