@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/crosenlund79/GameDevTracker/schema/status.v1.schema.json",
+  "title": "FrogBox GameDevTracker session status record, v1",
+  "description": "Published as the fenced ```json block in the body of a GitHub issue labelled gdt-session. One issue per Claude Code session. All timestamps are UTC ISO-8601 with a Z suffix.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "gdt_version", "project", "project_id", "machine", "session_id", "status", "started_at", "last_heartbeat", "updated_at", "completed_at", "last_build", "seq"],
+  "properties": {
+    "schema": { "const": "frogbox.gdt.status/1" },
+    "gdt_version": { "type": "string", "description": "Infrastructure version of the reporter that wrote the record (see VERSION)." },
+    "project": { "type": "string", "maxLength": 60, "pattern": "^[A-Za-z0-9 _.\\-]*$", "description": "Project display name from .claude/gdt/config.json." },
+    "project_id": { "type": "string", "pattern": "^[a-z0-9\\-]*$", "description": "Slug of project." },
+    "machine": { "type": "string", "maxLength": 40, "pattern": "^[A-Za-z0-9 _.\\-]*$", "description": "FROGBOX_MACHINE, or 'unknown'." },
+    "session_id": { "type": "string", "pattern": "^[A-Za-z0-9_\\-]{1,80}$", "description": "Claude Code session id." },
+    "status": {
+      "enum": ["idle", "working", "building", "waiting_for_input", "build_succeeded", "build_failed", "completed", "interrupted", "offline"],
+      "description": "idle = Connected/Idle. 'unresponsive' is never published: consumers derive it (see docs/PROTOCOL.md)."
+    },
+    "started_at": { "type": "string", "format": "date-time" },
+    "last_heartbeat": { "type": "string", "format": "date-time", "description": "Last time the reporter confirmed the session alive (every publish, and every 5 min while working/building)." },
+    "updated_at": { "type": "string", "format": "date-time", "description": "Last status change." },
+    "completed_at": { "type": ["string", "null"], "format": "date-time", "description": "Last explicit commission completion (gdt set completed). Never set by Claude merely finishing a response." },
+    "last_build": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["result", "finished_at"],
+      "properties": {
+        "result": { "enum": ["success", "failed"], "description": "From the exit code of a real build command run through 'gdt build'." },
+        "finished_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "seq": { "type": "integer", "minimum": 1, "description": "Monotonic per-session revision. Consumers must ignore a record whose seq is lower than one already seen for the same session." }
+  }
+}
