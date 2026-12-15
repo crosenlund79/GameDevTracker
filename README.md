@@ -14,6 +14,7 @@ Infrastructure version: see [`VERSION`](VERSION) (currently `0.1.0`).
 | Hooks configuration | [templates/claude-settings.json](templates/claude-settings.json) |
 | Reporters | [gdt/gdt.ps1](gdt/gdt.ps1) (Windows PowerShell 5.1+), [gdt/gdt.sh](gdt/gdt.sh) (Linux / Claude Code web) |
 | Installer, live smoke tests | [tools/](tools/) |
+| Roadmap (canonical), architecture review | [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md) |
 
 Configuration comes from the existing `FROGBOX_MACHINE` and `FROGBOX_TRACKER_TOKEN` environment variables. The token is never printed, logged or committed.
 
