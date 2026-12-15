@@ -13,7 +13,7 @@ The milestones and constraints below were set by the owner's master commission (
 | # | Milestone | Status |
 |---|---|---|
 | M001 | Initial foundations and architecture reviews | **Done.** GDT 0.1.0 (protocol v1), Unity pack 1.0.0, `/dev` UI (not connected), [architecture review](ARCHITECTURE_REVIEW.md). |
-| M002 | Architecture hardening | **Implemented; verified offline and on the web path** (GDT 0.2.0, protocol v2). Release `main` + tag `gdt-v0.2.0` pending owner go-ahead. Details below. |
+| M002 | Architecture hardening | **Released** as `gdt-v0.2.0` on `main` (approved 2026-12-15). Verified offline and on the web path; real-world verification is M003. Details below. |
 | M003 | Engine-free integration sandbox and real-world verification | **Next.** |
 | M004 | Unity and Godot starter pack integration | Pending |
 | M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | Pending |
@@ -40,7 +40,7 @@ What was asked, mapped to the architecture review's backlog ([ARCHITECTURE_REVIE
 | Stable project ids, public aliases, complete opt-out | H5, D11 | implemented, verified offline |
 | Infrastructure version and source commit tracking (`install.json` → `gdt_commit`) | D12 | implemented, verified offline + live |
 | Canonical design documentation | — | done: [DESIGN.md](DESIGN.md), [PROTOCOL.md](PROTOCOL.md), [VERIFICATION.md](VERIFICATION.md), [RELEASING.md](RELEASING.md) |
-| Reproducible distribution through `main` and release tags; installer pins tags | C4, A6 | installer pinning implemented and verified; **creating `main` and tag `gdt-v0.2.0` waits for the owner's go-ahead** |
+| Reproducible distribution through `main` and release tags; installer pins tags | C4, A6 | done: `main` is the default branch, release tag `gdt-v0.2.0`; installer pinning verified offline |
 | Web reporting, best-effort, no new services | C3, OD-1, S4, S5 | implemented. Verified live in a web session that has GameDevTracker attached. A game-repo web session without it is expected to be refused (M003 check) |
 | Shorter CLAUDE.md snippet; minimum Claude Code version documented | M3, M5 | done |
 | Smoke tests use the `gdt-test` label | L1 (part) | done; the 7 v1 test issues stay closed and are excluded by rule |

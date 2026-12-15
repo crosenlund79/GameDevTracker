@@ -44,4 +44,4 @@ Distribution is pinned. Game repositories vendor the reporter from a **release t
 
 ## State of the repository (2026-12-15)
 
-There's no `main` branch and no tag yet. The default branch is a session branch (`claude/ecstatic-einstein-crgstl`, M001). Creating `main` from the M002 branch, tagging `gdt-v0.2.0` and making `main` the default branch is waiting for the owner's go-ahead.
+`main` was created from the completed M002 branch and made the default branch, and `gdt-v0.2.0` is its first release tag (approved by the owner). Earlier session branches (`claude/ecstatic-einstein-crgstl` for M001, `claude/elegant-babbage-x0xyzq` for the review, `claude/quirky-keller-vxl7x8` for M002) are kept unchanged.
