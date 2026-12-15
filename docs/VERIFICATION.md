@@ -115,3 +115,26 @@ GDT itself is unchanged (0.2.1, tag `gdt-v0.2.1`). Nothing here ran Unity or God
 | Unity pack 1.1.1 Test-Pack with the local `gdt-v0.2.2` tag; Godot pack 1.3.1 bootstrap into a scratch game (block contains the web startup) | **Passed** (109/109; install verified) |
 | Claude following the 0.2.2 block on its own in a new web session (attach once, flush, no retry when unavailable) | **Pending** (next web session) |
 | Pack installs from GitHub at `gdt-v0.2.2` | **Pending**: the tag is not pushed yet (owner). Until it is, a pack install or upgrade that reaches the tracker step fails with a warning; the pack itself still installs |
+
+## 8. M007 operational rollout
+
+Production deployment approved by the owner (2026-12-15). FrogBoxGames `main` was fast-forwarded to the verified dashboard commit; Workers Builds deployed it to https://frogbox.games.
+
+| Check | Result |
+|---|---|
+| Both pilots report to the live dashboard: The Architects (Shadow PC), Pocket Pistons (Claude Code on the web) | **Passed** (owner, on a phone) |
+| Worker (46), dev UI (57) and site smoke (70) suites against a local `wrangler dev` of the merged commit | **Passed** (46/46, 57/57, 70/70) |
+| Workers Builds production build of the merge | **Passed** (build succeeded; new Worker version deployed) |
+| `https://frogbox.games/dev/` returns 200 and is byte-identical to `public/dev/index.html` | **Passed** |
+| `/api/gdt/status`: `mode: live`, `test_records: excluded`, `source.auth: token`, `stale: false`, `history_complete: true` | **Passed** |
+| Real projects in live mode: The Architects, Pocket Pistons, Stronghold, with the pilots' session and commission events | **Passed** |
+| `?scope=sandbox` shows only the sandbox projects (Tracker Sandbox, Tracker Test); live mode shows none of them | **Passed** |
+| Existing public website unaffected: 12 public paths (home, 404, robots, manifest, favicons, CSS, JS, brand images) byte-identical before and after the deployment | **Passed** |
+| Phone-size check (Playwright, 360x700): three projects, no sandbox names, no horizontal overflow, no page errors | **Passed** |
+| Production smoke suite (70 checks) before and after the merge | **64/70 both times.** The same 6 checks fail before and after the merge: the site's CSP blocks the Cloudflare Web Analytics beacon that the zone injects. The merge didn't cause them, and they are a Cloudflare zone setting (owner). |
+| Later docs-only commit (not deployed assets): redeploy succeeded; the 12 public paths and `/dev/` were still byte-identical, and the API checks above passed again | **Passed** |
+| Unity pack 1.1.2 Test-Pack (local `gdt-v0.2.2`); Godot pack 1.3.2 docs-only | **Passed** (all checks) |
+| The Architects (Unity) upgraded to 0.2.2 from a clean `gdt-v0.2.2` checkout: only the scripts' version line, `install.json` and the managed block change; config and hooks unchanged | **Passed** |
+| Portfolio inventory read only small text files through shallow, blob-less fetches; no game repository was changed | **Done** (private plan; see ROADMAP M007) |
+| Pack and tracker installs from GitHub at the pinned tags | **Pending**: tags not pushed yet (owner) |
+| A new web session following the standard startup unprompted | **Pending** (next web session) |

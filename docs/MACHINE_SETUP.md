@@ -51,6 +51,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/smoke-test.ps1
 
 - **Don't store `FROGBOX_TRACKER_TOKEN` in cloud environments.** Environment variables there are plain text, and the token isn't needed.
 - Without a token, the reporter relies on the session's GitHub proxy. Writes succeed only when **GameDevTracker is one of the session's repositories** (verified 2026-12-15). Otherwise they're refused, logged and ignored.
+- **Standard startup (GDT 0.2.2+):** start a single-repository session on the game. Its hooks initialize and queue records. On its first turn, Claude attaches GameDevTracker once (push access) and runs `gdt.sh flush`; later hooks publish automatically. You don't need to ask: the `FrogBox GDT` block in the game's `CLAUDE.md` tells Claude to do it, and not to retry where attaching is unavailable. Verified with Pocket Pistons. Details: [INTEGRATION.md](INTEGRATION.md#claude-code-on-the-web-standard-startup).
 - The machine is reported as `web` automatically (`CLAUDE_CODE_REMOTE`); `FROGBOX_MACHINE` isn't needed.
 - A web session can end without `SessionEnd` when its container is reclaimed. Readers then mark it `stale` after 12 h.
 
