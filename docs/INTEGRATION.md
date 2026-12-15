@@ -65,5 +65,15 @@ bash .claude/gdt/gdt.sh run --kind build --dry-run -- <build script> -DryRun
 
 - **Exit codes:** 0 succeeded, 3 not run (tool missing, project open or locked), anything else failed.
 - **Dry runs** must never report success. Run them with `--dry-run`, or pass `-DryRun` / `--dry-run` (auto-detected).
-- **Self-reporting** pack scripts call `gdt result` only when `.claude/gdt/` exists **and** `GDT_SESSION_ID` is set. Claude then runs them directly, without the wrapper.
-- **Engine packs don't vendor GDT files.** They point to this installer.
+- **Self-reporting** pack scripts report (through `gdt run` or `gdt result`) only when `.claude/gdt/` exists **and** `GDT_SESSION_ID` is set. Claude then runs them directly, without the wrapper.
+- **Engine packs don't vendor GDT files.** They pin a release tag and run that release's installer.
+
+## Engine packs and project tools
+
+| Where | How reporting is set up | Verification results |
+|---|---|---|
+| Unity pack 1.1.0+ | `install.ps1 -TrackerName "<alias>"`, or later `pwsh -NoProfile -File .frogbox/scripts/tracker.ps1 -Name "<alias>"`. The pin is in `.frogbox/integrations/gamedevtracker.json`; a pack upgrade follows it. | `check.ps1` (check, or test with `-Tests`) and `build.ps1` re-run themselves once through `gdt run`. Run them directly. |
+| Godot pack 1.3.0+ | Once per game: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/tracker.ps1 -Name "<alias>"` (pin: `tools/gamedevtracker.json`). | Guideline 11: headless tests through `gdt run --kind test -- <test command>`, validation as `check`, exports only when approved. |
+| Other repositories | The installer above, with `-Ref gdt-vX.Y.Z`. | A command with honest exit codes: `gdt run`. Tools whose exit codes mean nothing (for example a polled editor CLI): a project `CLAUDE.md` section that has Claude record the observed outcome with `gdt result`. |
+
+Each repository gets its own `config.json` (`project_id`), so a template must never ship `.claude/gdt/`. Every machine that should publish needs `FROGBOX_TRACKER_TOKEN` once (see the sandbox's `Setup-Machine.ps1`). Without it, sessions work normally and nothing is published.

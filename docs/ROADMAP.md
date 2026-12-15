@@ -18,7 +18,7 @@ Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs c
 | M002 | Architecture hardening | **Done** (approved for release 2026-12-15). Release `gdt-v0.2.0` is commit `c5e14dc`; superseded by `gdt-v0.2.1`. The owner pushes the tags and makes `main` the default branch: sessions can't ([RELEASING.md](RELEASING.md#state-of-the-repository)). Verified offline and on the web path; real-world verification is M003. |
 | M003 | Engine-free integration sandbox and real-world verification | **In progress.** GDT 0.2.1 is installed in the sandbox. **Laptop run done** (2026-12-15): automated 48 of 49 passed, manual M1–M9 and M11 passed, M10 pending. The one failure (S8.3) and a `Status.ps1` display defect were faults in the sandbox tools, not in GDT; both are fixed (sandbox commit `018bd40`). Desktop and Shadow PC runs pending. |
 | M006A | Live development dashboard (brought forward, 2026-12-15) | **Implemented, awaiting the owner's phone check of the preview.** FrogBoxGames branch `claude/dev-dashboard` only. Production is not deployed. See [M006A](#m006a-live-development-dashboard). |
-| M004 | Unity and Godot starter pack integration | Pending |
+| M004 | Unity and Godot starter pack integration; first real projects | **Implemented; controlled pilot ready** (2026-12-15). Unity pack 1.1.0 and Godot pack 1.3.0 install the pinned `gdt-v0.2.1`. Stronghold and The Architects carry tracker-only retrofits. Engine runs and the first real sessions are the owner's. See [M004](#m004-first-real-project-integration). |
 | M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | Pending |
 | M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | Pending. Repository discovery, portfolio administration and historical statistics, building on M005. |
 | M007 | Pilot rollout, actual engine integration verification, evaluation of local Godot development | Pending |
@@ -91,9 +91,29 @@ Goal: connect the existing FrogBoxGames `/dev` dashboard (compact, dark, mobile-
 
 Exit criteria: the owner has verified the preview on the phone (sandbox mode shows the real test activity, live mode shows no test records), and production is deployed only after that approval.
 
+## M004: first real project integration
+
+Goal: the released GDT 0.2.1 in both starter packs and in the first two real projects, so that sessions, commissions, compile checks, tests and builds are reported with no reporting commands from the owner. Out of scope: repository discovery, historical statistics, project administration and bulk migration (M005, M006, M008).
+
+| Item | Status |
+|---|---|
+| **Unity pack 1.1.0** (`_StarterUnityPack` `main`, `682690e`): `.frogbox/integrations/gamedevtracker.json` pins `gdt-v0.2.1`; `.frogbox/scripts/tracker.ps1` runs that release's own installer (`-Name`, `-DryRun`, `-Disable`, `-Enable`); `install.ps1 -TrackerName "<alias>"`; upgrades move an installed tracker to the pin; `check.ps1` and `build.ps1` report themselves in tracked Claude sessions | **Implemented, verified offline**: Test-Pack 109 checks in PowerShell 7 on Linux, including self-reporting through a fake reporter and a real tracker install from the tag. End to end with the GitHub tag and the real reporter (publishing in dry-run mode): a tracked compile check without Unity was recorded as `not_run`; a dry run was not recorded. **Not run** in Unity or in Windows PowerShell 5.1. |
+| **Godot pack 1.3.0** (`_StarterGodotPack` `main`, `6f792b1`): `tools/tracker.ps1` and its pin; guideline 11 (tests via `gdt run --kind test`, validation as `check`, exports only when approved) | **Implemented, verified** in PowerShell 7: install into a scratch game, idempotent re-run, refuses a folder without `project.godot` (so never the pack itself) |
+| Versioned distribution: `main`, `VERSION` and `CHANGELOG` in both packs; release tags `v1.0.0` and `v1.1.0` (Unity), `v1.3.0` (Godot) | `main` pushed for both. **Tags and the Unity pack's default branch: owner** (the session proxy refuses tag pushes and settings changes) |
+| **Stronghold** (Unity): tracker-only retrofit on its current development branch, public alias "Stronghold" | **Implemented**, with the release installer. Idempotent; existing plugin setting, instructions and Git attributes kept. Its Unity CLI tools don't return reliable exit codes, so its `CLAUDE.md` tells Claude to record the compile, test and build outcomes it observed with `gdt result`, not `gdt run`. |
+| **The Architects** (Godot): tracker-only retrofit on its current development branch, public alias "The Architects" | **Implemented**, with the release installer; pushed with `[skip ci]` (no workflow run). Headless tests run through `gdt run --kind test`; the runner exits 1 on failure. |
+| Dashboard readiness (FrogBoxGames preview) | **Verified**: `auth: token`, live mode shows no `gdt-test` records, sandbox mode shows only them, and the Worker (46) and UI (57) suites pass again. No real project has reported yet. |
+| First real sessions: Stronghold first, then The Architects | **Pending** (owner) |
+| M003 Desktop and Shadow PC runs, M10 process clean-up | **Still pending**, in parallel. They don't block the pilot. |
+
+Exit criteria:
+1. A real Stronghold session appears in the dashboard's live mode with the right activity, and its recorded compile and test outcomes (and build, when one is run) match what happened.
+2. The same for The Architects (headless tests).
+3. On Windows PowerShell 5.1, a pack install or upgrade with reporting behaves as documented (one project per pack).
+
 ## Interface requirements for later milestones (agreed now, built later)
 
-- **Engine packs (M004):** verification scripts follow the exit-code convention (0 succeeded, 3 not run, other failed), never report dry runs as success, and self-report with `bash .claude/gdt/gdt.sh result --kind build|check|test --result ...` (or `gdt.ps1`) only when `.claude/gdt/` exists **and** `GDT_SESSION_ID` is set. The packs document GDT and may call the installer; they don't vendor GDT files. The Unity pack's reserved `.frogbox/integrations/` becomes a pointer to this repository. The Unity pack needs a `main` branch and tags (its `update-pack.ps1` defaults to `main`, which doesn't exist).
+- **Engine packs (M004, implemented):** the Unity pack meets this by re-running `check.ps1`/`build.ps1` once through `gdt run`, which records the running operation as well as the outcome. Projects whose tools have no reliable exit codes record the observed outcome with `gdt result` instead. Original requirement: verification scripts follow the exit-code convention (0 succeeded, 3 not run, other failed), never report dry runs as success, and self-report with `bash .claude/gdt/gdt.sh result --kind build|check|test --result ...` (or `gdt.ps1`) only when `.claude/gdt/` exists **and** `GDT_SESSION_ID` is set. The packs document GDT and may call the installer; they don't vendor GDT files. The Unity pack's reserved `.frogbox/integrations/` becomes a pointer to this repository. The Unity pack needs a `main` branch and tags (its `update-pack.ps1` defaults to `main`, which doesn't exist).
 - **Godot (M004/M007):** check or test results only, until build infrastructure is approved in that pack.
 - **Inventory (M005):** maps repositories to `project_id` and visibility in a private repository, never here or in FrogBoxGames `public/`.
 - **Website (M006A, now implemented):** a cached same-origin route on the existing Worker derives latest results from permanent history (OI-1), applies the authority rule, the dedupe and the derived states, and maps to the `/dev` view model. No production deployment until approved. The rest of M006 (portfolio, statistics) builds on M005's inventory.
