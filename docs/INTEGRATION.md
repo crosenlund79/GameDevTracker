@@ -8,14 +8,14 @@ Everything goes through the one installer, run from a GameDevTracker clone. Each
 
 ```powershell
 # install or upgrade from a release (recommended)
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -PublicName "My Game" -Ref gdt-v0.2.1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -PublicName "My Game" -Ref gdt-v0.2.2
 
 # later upgrades keep config.json; only the release changes
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.2
 
 # public alias, opt-out, lifecycle
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.1 -PublicName "Codename Fox"
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.1 -Disable
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.2 -PublicName "Codename Fox"
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.2 -Disable
 
 # remove everything GDT added (prints the project_id, to keep history on a reinstall)
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Uninstall
@@ -41,6 +41,18 @@ Every hook uses one command line: `bash "${CLAUDE_PROJECT_DIR}/.claude/gdt/gdt.s
 
 Events: `SessionStart`, `UserPromptSubmit`, `PreToolUse` (AskUserQuestion), `PostToolUse` and `PostToolUseFailure` (async), `Notification` (permission and elicitation), `Stop`, `StopFailure`, `Interrupt`, `SessionEnd`. Each hook exits 0 and never blocks Claude.
 
+## Claude Code on the web (standard startup)
+
+There's no token in cloud sessions. The reporter publishes through the session's GitHub proxy, which only allows it once GameDevTracker is attached to the session. The standard procedure, verified with Pocket Pistons (tracker issues 21 and 22, session activity and commission completion):
+
+1. Start a single-repository Claude Code web session on the game repository.
+2. Let the repository hooks initialize normally. Until step 3 they queue their records locally.
+3. On its first turn, Claude attaches the tracker repository (`crosenlund79/GameDevTracker`, push access) with `add_repo`, once.
+4. Claude runs `bash .claude/gdt/gdt.sh flush` to publish the queued records.
+5. Later hooks publish automatically.
+
+Claude does steps 3 and 4 on its own: the managed `CLAUDE.md` block (GDT 0.2.2+) tells it to. If attaching is unavailable, refused or fails, it doesn't try again in that session and carries on. Reporting is best-effort and never blocks development. No token, service or extra setup is involved.
+
 ## Commands (for Claude, scripts and people)
 
 Use `bash .claude/gdt/gdt.sh ...`, or `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/gdt/gdt.ps1 ...` from PowerShell.
@@ -50,6 +62,7 @@ Use `bash .claude/gdt/gdt.sh ...`, or `powershell -NoProfile -ExecutionPolicy By
 | `run --kind build\|check\|test [--dry-run] -- <command>` | Runs the command, records the operation and its outcome, and returns the command's exit code. `build`, `check` and `test` are short aliases. |
 | `result --kind K --result succeeded\|failed\|not_run [--dry-run]` | Records an outcome a script already knows. |
 | `commission completed [--ref M002]` | The commission is finished and verified. This is never inferred from Claude finishing a reply. |
+| `flush` | Publishes queued records now (normally the hooks do it). Used once at web session startup, below. |
 | `show` | Local state of the current session, auth mode, pending events. Never shows secrets. |
 
 Attribution: `--session <id>` or `GDT_SESSION_ID` (set automatically for Claude's tools). Without either, results are recorded for the project with no session, and a commission isn't recorded.

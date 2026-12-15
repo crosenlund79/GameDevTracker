@@ -24,7 +24,7 @@ if ($args.Count -gt 0) { $Command = [string]$args[0]; $Rest = @($args | Select-O
 
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 6) { Remove-TypeData -TypeName System.Array -ErrorAction SilentlyContinue }
-$GDT_VERSION = '0.2.1'
+$GDT_VERSION = '0.2.2'
 $S_SESSION = 'frogbox.gdt.session/2'
 $S_EVENT = 'frogbox.gdt.event/2'
 $S_PROJECT = 'frogbox.gdt.project/2'

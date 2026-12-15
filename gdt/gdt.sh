@@ -19,7 +19,7 @@ case "$(uname -s 2>/dev/null)" in
     exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$ps1" "$@" ;;
 esac
 
-GDT_VERSION=0.2.1
+GDT_VERSION=0.2.2
 S_SESSION=frogbox.gdt.session/2
 S_EVENT=frogbox.gdt.event/2
 S_PROJECT=frogbox.gdt.project/2

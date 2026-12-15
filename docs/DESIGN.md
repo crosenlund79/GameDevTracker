@@ -2,7 +2,7 @@
 
 This is the current architecture of the FrogBox status register, and the log of approved decisions. The wire format is in [PROTOCOL.md](PROTOCOL.md), the plan in [ROADMAP.md](ROADMAP.md), and what is and isn't verified in [VERIFICATION.md](VERIFICATION.md). [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) is the historical review (2026-12-15) that this design answers.
 
-Current version: GDT **0.2.1**, protocol **v2**.
+Current version: GDT **0.2.2**, protocol **v2**.
 
 ## 1. Shape
 
@@ -100,6 +100,7 @@ Published fields are an explicit allow-list filtered to safe characters. No prom
 
 - **Desktop, Laptop, Shadow PC (mandatory):** a fine-grained `FROGBOX_TRACKER_TOKEN` (Issues read/write on GameDevTracker only). It's passed to curl through stdin config, never argv or logs.
 - **Claude Code on the web (best effort):** with no token, and `CLAUDE_CODE_REMOTE=true`, the reporter sends requests without credentials and the session's GitHub proxy supplies its own. This works only when GameDevTracker is one of the session's repositories. Records are then owner-authored via the Claude GitHub App, and the proxy appends a footer that parsers ignore. Otherwise writes are refused, logged and ignored. No token is stored in cloud environments and no extra service is used.
+  - **Standard web startup (0.2.2, verified with Pocket Pistons):** the session starts with the game repository only, and its hooks initialize and queue records. On its first turn, Claude attaches GameDevTracker once with push access (`add_repo`) and runs `gdt.sh flush`; later hooks publish directly. The managed `CLAUDE.md` block carries this instruction. If attaching is unavailable or refused, Claude doesn't retry in that session, and the queued records stay local.
 
 ## 9. Distribution and installation
 

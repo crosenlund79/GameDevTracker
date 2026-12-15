@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 (2026-12-15), standard web startup
+
+- The managed `CLAUDE.md` block adds the standard Claude Code on the web procedure, verified with Pocket Pistons. Once the session has started, Claude attaches the tracker repository once with push access (`add_repo`) and runs `gdt.sh flush` to publish the queued records; later hooks publish on their own. If attaching is unavailable or refused, Claude doesn't retry in that session. Reporting stays best-effort.
+- No reporter, protocol or schema change. The scripts change only their version number.
+- Docs: INTEGRATION (web startup section, `flush` command), DESIGN §8.
+
 ## 0.2.1 (2026-12-15), OI-1 fix and M003 preparation
 
 - **Concurrent result merges fixed (OI-1).** Permanent event history is authoritative, and the project record's `latest_results` is a recoverable cache (AD-19).
