@@ -50,20 +50,20 @@ Distribution is pinned. Game repositories vendor the reporter from a **release t
 |---|---|---|
 | `gdt-v0.2.0` | `c5e14dc90e3759a17bb2f386be1f193af420e3f6` | M002, protocol v2 |
 | `gdt-v0.2.1` | `6e392cf248cabb084fd573b5690701881f5cdf57` | OI-1 fix. GameDevTrackerTest runs it (sandbox commit `de1e480`). |
+| `gdt-v0.2.2` | `2267a21e8275512851ee2d230588c66c41b9faeb` | Standard Claude Code on the web startup in the managed `CLAUDE.md` block. Pinned by Unity pack 1.1.1 and Godot pack 1.3.1. |
 
-- `main` holds both releases. Later commits on `main` are documentation only.
+- `main` holds all three releases. Later commits on `main` are documentation only.
 - Claude Code sessions can't push tags, create releases or change repository settings (the session's GitHub proxy refuses them). **Owner steps, pending:**
-  1. Publish both tags at their exact commits, not the tip of `main`. In any clone of GameDevTracker:
+  1. `gdt-v0.2.0` and `gdt-v0.2.1` are published. Publish `gdt-v0.2.2` at its exact commit, not the tip of `main`. In any clone of GameDevTracker:
 
      ```bash
      git fetch origin
-     git tag -a gdt-v0.2.0 c5e14dc90e3759a17bb2f386be1f193af420e3f6 -m "GDT 0.2.0 (protocol v2, M002 architecture hardening)"
-     git tag -a gdt-v0.2.1 6e392cf248cabb084fd573b5690701881f5cdf57 -m "GDT 0.2.1 (OI-1 fix: history-authoritative latest results)"
-     git push origin gdt-v0.2.0 gdt-v0.2.1
+     git tag -a gdt-v0.2.2 2267a21e8275512851ee2d230588c66c41b9faeb -m "GDT 0.2.2 (standard Claude Code on the web startup)"
+     git push origin gdt-v0.2.2
      ```
 
   2. Make `main` the default branch: GitHub → Settings → General → Default branch → switch to `main` → Update.
 - The earlier session branches are kept unchanged:
   - `claude/ecstatic-einstein-crgstl` for M001, currently the default branch;
   - `claude/elegant-babbage-x0xyzq` for the review;
-  - `claude/quirky-keller-vxl7x8` for M002, M003 and 0.2.1.
+  - `claude/quirky-keller-vxl7x8` for M002, M003, M004, 0.2.1 and 0.2.2.

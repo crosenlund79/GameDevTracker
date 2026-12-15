@@ -67,7 +67,7 @@ Record results here from the machines' result files, fix issues, and release `gd
 - Windows PowerShell 5.1 itself hasn't executed the new code. Compatibility rests on static rules and on PowerShell 7 runs.
 - Console-window visibility, detached-process survival and the SessionEnd timing on Windows are unknown (V2, V5, V6).
 - **OI-1 (resolved in 0.2.1, verified offline only):** concurrent project-record merges could drop a result from `latest_results`. In 0.2.1, history is authoritative and the record is reconciled and verified ([DESIGN.md §12](DESIGN.md#12-resolved-issues)). The real-GitHub confirmation is S6 of the Windows acceptance run. A stale write landing after all three verification rounds is theoretically possible; the next event or `gdt reconcile` repairs it.
-- In web sessions, reporting works only if GameDevTracker is attached to that session; there is no token there by design.
+- In web sessions, reporting works only if GameDevTracker is attached to that session; there is no token there by design. The standard startup (GDT 0.2.2) has Claude attach it once and flush; where attaching isn't available, that session's records stay local.
 - A session that dies without `SessionEnd` stays open until readers derive `stale` (12 h). There's no janitor.
 - Event comments accumulate on one issue per project. GitHub handles thousands, and readers page with `since`. Revisit in M006 if needed.
 
@@ -104,3 +104,14 @@ GDT itself is unchanged (0.2.1, tag `gdt-v0.2.1`). Nothing here ran Unity or God
 | Dashboard preview (FrogBoxGames `claude/dev-dashboard`, unchanged): `auth: token`; live mode has no test records; sandbox mode shows Tracker Sandbox and Tracker Test; Worker 46/46; UI 57/57 (local `wrangler dev`) | **Passed** |
 | Windows PowerShell 5.1: the packs' `tracker.ps1` and self-reporting (`powershell.exe` and `gdt.ps1` path) | **Pending** (owner's first sessions) |
 | Real sessions in The Architects (Unity) and Pocket Pistons shown in live mode; recorded outcomes match reality | **Pending** (owner) |
+
+## 7. Web reporting and GDT 0.2.2
+
+| Check | Result |
+|---|---|
+| Web session on Pocket Pistons (owner, 2026-12-15): single-repository session, hooks initialized normally, GameDevTracker attached with push access afterwards, queued records flushed, later hooks published | **Passed**: tracker issues 21 (session, machine `web`) and 22 (project record, 2 event comments), including session activity and commission completion |
+| GDT 0.2.2 (release commit `2267a21`): only the managed `CLAUDE.md` block (web startup) and the version numbers change | Offline suites **passed**: sh 64/0, ps1 62/0, install 40/0 |
+| Pocket Pistons upgraded from a clean `gdt-v0.2.2` checkout: only the scripts' version line, `install.json` and the block change; config and hooks unchanged; re-run 7 unchanged; `gdt.sh flush` exits 0 | **Passed**; pushed with `[skip ci]` |
+| Unity pack 1.1.1 Test-Pack with the local `gdt-v0.2.2` tag; Godot pack 1.3.1 bootstrap into a scratch game (block contains the web startup) | **Passed** (109/109; install verified) |
+| Claude following the 0.2.2 block on its own in a new web session (attach once, flush, no retry when unavailable) | **Pending** (next web session) |
+| Pack installs from GitHub at `gdt-v0.2.2` | **Pending**: the tag is not pushed yet (owner). Until it is, a pack install or upgrade that reaches the tracker step fails with a warning; the pack itself still installs |
