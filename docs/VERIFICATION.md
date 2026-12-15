@@ -6,10 +6,10 @@ This file separates what has been verified from what has only been implemented. 
 
 These run against `tools/mock-github.py`, an in-memory GitHub Issues API with fault injection.
 
-| Suite | Command | Covers | Last result (2026-12-15, GDT 0.2.0) |
+| Suite | Command | Covers | Last result (2026-12-15, GDT 0.2.1) |
 |---|---|---|---|
-| Reporter, bash | `bash tools/test-offline.sh` | opt-out; no folder-name default; session / project / event records; heartbeat without events; prompt never published; attribution with and without identity (D1); build / check / test with 0 / 3 / other exit codes, `--dry-run`, auto-detected `-DryRun` (D3); Stop during a running build (D4); late async PostToolUse (D5); Interrupt keeps the issue open, StopFailure, PostToolUseFailure, subagent tool calls (D6); killed wrapper → `aborted`; commission with and without identity; offline queueing and recovery; uncertain comment write re-checked, not duplicated; end, close and resume; simulated Git Bash hand-over to `gdt.ps1` (args and stdin); every published record validated against the v2 schemas | **54 passed, 0 failed** (Linux, bash 5.2, jq 1.7) |
-| Reporter, PowerShell | `bash tools/test-offline.sh ps1` | the same scenarios against `gdt.ps1` (except the Git Bash hand-over) | **52 passed, 0 failed** (PowerShell 7.4 on Linux) |
+| Reporter, bash | `bash tools/test-offline.sh` | opt-out; no folder-name default; session / project / event records; heartbeat without events; prompt never published; attribution with and without identity (D1); build / check / test with 0 / 3 / other exit codes, `--dry-run`, auto-detected `-DryRun` (D3); Stop during a running build (D4); late async PostToolUse (D5); Interrupt keeps the issue open, StopFailure, PostToolUseFailure, subagent tool calls (D6); killed wrapper → `aborted`; commission with and without identity; offline queueing and recovery; uncertain comment write re-checked, not duplicated; **OI-1: a result dropped by a concurrent writer is restored by the next event of any type; a delayed older result reaches history but never replaces a newer one; duplicate events; `reconcile` rebuilds a lost record across comment pages; a record without `updated_at` is rebuilt; heartbeats make no reads and touch no history**; session lookup among several session issues with a lost local cache; end, close and resume; simulated Git Bash hand-over to `gdt.ps1` (args and stdin); every published record validated against the v2 schemas | **64 passed, 0 failed** (Linux, bash 5.2, jq 1.7). The 0.2.0 reporter fails 3 of the new OI-1 checks (control run). |
+| Reporter, PowerShell | `bash tools/test-offline.sh ps1` | the same scenarios against `gdt.ps1` (except the Git Bash hand-over) | **62 passed, 0 failed** (PowerShell 7.4 on Linux) |
 | Installer | `bash tools/test-install.sh` | release pinning (untagged refused, `-Ref` must be a tag); required public name; dry run changes nothing; existing hooks, permissions and CLAUDE.md kept; 10 GDT hooks added; LF rule; opaque project id; version and commit recorded; re-run changes nothing; alias rename keeps `project_id`; opt-out; hand-edited block is a conflict / `-Force`; uninstall restores the original content; v1 migration | **40 passed, 0 failed** (PowerShell 7.4 on Linux) |
 
 Static checks: `gdt.ps1`, `install.ps1` and `smoke-test.ps1` are ASCII-only and contain no `??`, `?.`, ternary, `&&` or `||`.
@@ -17,7 +17,7 @@ Static checks: `gdt.ps1`, `install.ps1` and `smoke-test.ps1` are ASCII-only and 
 | Other offline check | Command | Last result (2026-12-15) |
 |---|---|---|
 | Sandbox acceptance runner self-test | in GameDevTrackerTest: `pwsh -File acceptance/Run-Acceptance.ps1 -ApiUrl http://127.0.0.1:PORT` against `tools/mock-github.py` | **47 passed, 0 failed, 1 informational** (PowerShell 7.4 on Linux; real dispatcher `bash .claude/gdt/gdt.sh` of the installed `gdt-v0.2.0`; S6 race probe 0 of 3 at zero latency) |
-| OI-1 race reproduction | `bash tools/race-repro.sh 5 0.5` | **Reproduced**: the record lost a result in 5 of 5 rounds at 0.5 s latency and 5 of 5 at 0.1 s; history complete in all rounds |
+| OI-1 race reproduction | `bash tools/race-repro.sh ROUNDS LATENCY sh\|ps1\|mixed` (exit 1 on any lost update) | GDT 0.2.0: **reproduced**, 5 of 5 rounds lost a result at 0.5 s and at 0.1 s. GDT 0.2.1: **0 lost updates** in 5 of 5 rounds for each of bash, PowerShell and mixed (bash + PowerShell), at 0.5 s and at 0.1 s latency (30 rounds in total) |
 
 The acceptance scripts in GameDevTrackerTest (`acceptance/*.ps1`, `sim/sim.ps1`) follow the same Windows PowerShell 5.1 rules (static check passed).
 
@@ -38,7 +38,7 @@ Run in GameDevTrackerTest, step by step as in its `ACCEPTANCE.md`, on each Windo
 3. the manual checks M1–M11 with Claude Code;
 4. commit `acceptance/results/<machine>.md`.
 
-The sandbox is already installed from `gdt-v0.2.0`, so no installer step is needed on the machines.
+The sandbox is already installed from `gdt-v0.2.1`, so no installer step is needed on the machines.
 
 | Review check | Covered by | Desktop | Laptop | Shadow PC |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ The sandbox is already installed from `gdt-v0.2.0`, so no installer step is need
 | R3 opt-out | S9 (`GDT_DISABLE=1`). The installer's `-Disable` / `-Enable` is verified offline (test-install). | pending | pending | pending |
 | R4 upgrade and rollback | not testable until a second tag exists: run at the first `gdt-v0.2.x` (`install.ps1 -Ref` new, old, new) | n/a | n/a | n/a |
 | Aborted operation | S4 + M4 (Esc during a foreground build) | pending | pending | pending |
-| OI-1 race probe | S6 (informational) | pending | pending | pending |
+| OI-1 race (0.2.1 fix) | S6 (two publishers acting as two machines, then `reconcile`; record must equal history) | pending | pending | pending |
 | V1 (web, best effort) | ACCEPTANCE.md, optional section | pending (optional) | | |
 | V8, V9 | not M003 (M004 and M006) | | | |
 
@@ -64,7 +64,7 @@ Record results here from the machines' result files, fix issues, and release `gd
 
 - Windows PowerShell 5.1 itself hasn't executed the new code. Compatibility rests on static rules and on PowerShell 7 runs.
 - Console-window visibility, detached-process survival and the SessionEnd timing on Windows are unknown (V2, V5, V6).
-- **OI-1 (open):** concurrent project-record merges from two machines can drop a result from `latest_results`, of any kind, and it stays dropped until a newer result of that kind arrives. Reproduced offline (`tools/race-repro.sh`). History is unaffected. The M002 claim that "the next event repairs the record" was wrong. The fix is proposed in [DESIGN.md §12](DESIGN.md#12-outstanding-issues) and must land before production rollout.
+- **OI-1 (resolved in 0.2.1, verified offline only):** concurrent project-record merges could drop a result from `latest_results`. In 0.2.1, history is authoritative and the record is reconciled and verified ([DESIGN.md §12](DESIGN.md#12-resolved-issues)). The real-GitHub confirmation is S6 of the Windows acceptance run. A stale write landing after all three verification rounds is theoretically possible; the next event or `gdt reconcile` repairs it.
 - In web sessions, reporting works only if GameDevTracker is attached to that session; there is no token there by design.
 - A session that dies without `SessionEnd` stays open until readers derive `stale` (12 h). There's no janitor.
 - Event comments accumulate on one issue per project. GitHub handles thousands, and readers page with `since`. Revisit in M006 if needed.

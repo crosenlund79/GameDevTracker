@@ -87,14 +87,15 @@ class H(BaseHTTPRequestHandler):
                    if all(l in [x["name"] for x in i["labels"]] for l in labels)
                    and (q.get("state", "open") == "all" or i["state"] == q.get("state", "open"))]
             res.sort(key=lambda i: i["number"], reverse=q.get("direction") == "desc")
-            return 200, res[: int(q.get("per_page", 30))]
+            per, page = int(q.get("per_page", 30)), int(q.get("page", 1))
+            return 200, res[(page - 1) * per: page * per]
         iss = DB["issues"].get(num)
         if not iss:
             return 404, {"message": "not found"}
         if comments:
             if method == "POST":
                 c = {"id": DB["cid"], "body": data["body"], "user": {"login": OWNER}, "created_at": now(), "updated_at": now()}
-                DB["cid"] += 1; DB["comments"][num].append(c)
+                DB["cid"] += 1; DB["comments"][num].append(c); iss["updated_at"] = c["created_at"]
                 return 201, c
             cs = [c for c in DB["comments"][num] if c["updated_at"] >= q.get("since", "")]
             per, page = int(q.get("per_page", 30)), int(q.get("page", 1))

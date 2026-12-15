@@ -68,7 +68,7 @@ Every event has `event_id`, `project_id`, `machine`, `session_id` (null when the
 - **Stale:** an open session record whose `last_heartbeat` is older than 12 h. Show it as ended or unknown, not as active.
 - **Active sessions:** open, authoritative, non-stale session records.
 - **Exclude** records labelled `gdt-test`, and all v1 records (`gdt-project:tracker-test`).
-- **Latest result per kind:** derive it from the event history: the succeeded or failed `result` event with the greatest `finished_at`, then `event_id`, after deduplication. The project record's `latest_results` is a cache. Concurrent writers can drop an entry from it (outstanding issue OI-1, [DESIGN.md §12](DESIGN.md#12-outstanding-issues)). Use it only as a hint.
+- **Latest result per kind:** the event history is authoritative. The latest result is the succeeded or failed `result` event with the greatest `finished_at`, then `event_id` (ordinal string order), after deduplication. The project record's `latest_results` is a cache of exactly that. Writers reconcile it from history on every event (GDT 0.2.1, [DESIGN.md §12](DESIGN.md#12-resolved-issues)), so it is normally current. Readers that must be exact, like the M006 Worker, derive from history and use the cache as a hint.
 
 ## Authority rule (readers MUST apply)
 
@@ -101,6 +101,7 @@ Nothing else is ever published: no prompts, logs, source, paths, repository name
 
 - Local state lives in `%LOCALAPPDATA%\FrogBox\gdt\v2\` on Windows and `$XDG_STATE_HOME/frogbox-gdt/v2/` on Linux. It's never published.
 - Hooks write local state and queue events under a short lock, then spawn a detached `flush`. One publisher runs per machine.
-- Uncertain writes (timeout, reset, 5xx) are re-checked before they're retried. Issues are never created without a successful lookup first.
+- Uncertain writes (timeout, reset, 5xx) are re-checked before they're retried. Issues are never created without a successful lookup first; lookups page through up to 1000 issues.
+- After posting an event, the writer reconciles the project record. It reads the record, then the history comments since the earlier of the record's `updated_at` and the issue's server `updated_at`, minus 10 minutes, paging 100 at a time. For each kind independently, it keeps the newest of the cached entry, those events and its own event. It writes only if something changed, then waits 1 to 3 s and reconciles again, up to 3 times, so a concurrent writer's stale write is repaired. Heartbeats never touch the project record or history. `gdt reconcile` rebuilds the record from the whole history.
 - Everything is logged to the local `gdt.log`, which never contains the token. Every hook exits 0.
 - Test-only environment overrides: `GDT_API_URL`, `GDT_HTTP_TIMEOUT`, `GDT_HEARTBEAT_SECONDS`. Diagnostic: `GDT_PUBLISH=dry-run` writes would-be requests to `publish-dryrun.log` and sends nothing. Opt-out: `GDT_DISABLE=1`.

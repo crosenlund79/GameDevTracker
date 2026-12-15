@@ -8,14 +8,14 @@ Everything goes through the one installer, run from a GameDevTracker clone. Each
 
 ```powershell
 # install or upgrade from a release (recommended)
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -PublicName "My Game" -Ref gdt-v0.2.0
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -PublicName "My Game" -Ref gdt-v0.2.1
 
 # later upgrades keep config.json; only the release changes
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.1
 
 # public alias, opt-out, lifecycle
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.0 -PublicName "Codename Fox"
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.0 -Disable
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.1 -PublicName "Codename Fox"
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.1 -Disable
 
 # remove everything GDT added (prints the project_id, to keep history on a reinstall)
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Uninstall

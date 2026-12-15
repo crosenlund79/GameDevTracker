@@ -57,7 +57,9 @@ ok "session_started event" "$(events | jq -r '[.[]|select(.type=="session_starte
 
 echo "-- heartbeat (no history records)"
 hook A UserPromptSubmit '{prompt:"secret prompt text"}'; settle; HB1=$(rec A .last_heartbeat); N1=$(events | jq length)
-sleep 5; settle
+RQ() { db | jq '[.requests[] | select(startswith("GET") or contains("/comments"))] | length'; }
+R1=$(RQ); sleep 5; settle
+ok "heartbeats make no reads and touch no history" "$(RQ)" "$R1"
 ok "heartbeat advanced" "$([ "$(rec A .last_heartbeat)" != "$HB1" ] && echo yes)" yes
 ok "heartbeat created no event" "$(events | jq length)" "$N1"
 ok "prompt never published" "$(db | jq -r 'tostring|contains("secret prompt")')" false
@@ -134,6 +136,42 @@ ok "uncertain comment not duplicated" "$(events | jq '[.[].event_id]|length == (
 ok "uncertain event delivered once" "$(events | jq '[.[]|select(.type=="result" and .result.kind=="check" and .result.result=="succeeded" and .session_id=="A")]|length')" 1
 ok "uncertain write was re-checked, not re-sent" "$(grep -c 'already posted' "$SD/gdt.log" 2>/dev/null | tr -d ' ')" 1
 
+echo "-- project record is a recoverable cache of history (OI-1)"
+API_I="$GDT_API_URL/repos/crosenlund79/GameDevTracker/issues"
+derived() { events | jq -r --arg k "$1" '[.[] | select(.type=="result" and .result.kind==$k and (.result.result=="succeeded" or .result.result=="failed"))]
+  | unique_by(.event_id) | max_by([.result.finished_at, .event_id]) | .event_id // "none"'; }
+pissue() { db | jq -r '[.issues[] | select(any(.labels[]; .name=="gdt-project-record"))][0].number'; }
+put_proj() { # replace the record's json (as a writer with stale data would); "" removes the json block
+  jq -n --arg r "$1" '{body:("<!-- frogbox-gdt:project:v2 -->\n" + (if $r=="" then "" else "\n```json\n" + $r + "\n```\n" end))}' \
+    | curl -s -X PATCH -H 'Content-Type: application/json' -d @- "$API_I/$(pissue)" >/dev/null; }
+all_derived() { for k in build check test; do [ "$(proj .latest_results.$k.event_id)" = "$(derived $k)" ] && printf y || printf n; done; }
+put_proj "$(proj . | jq -c '.latest_results.build=null | .updated_at=(now|todate)')"
+ok "precondition: a concurrent writer dropped the build" "$(proj .latest_results.build)" null
+hook R SessionStart '{source:"startup"}'; settle
+ok "the next event of any type restores it" "$(proj .latest_results.build.event_id)" "$(derived build)"
+L=(env XDG_STATE_HOME="$TMP/state2" LOCALAPPDATA="$TMP/state2" FROGBOX_MACHINE=laptop)
+"${L[@]}" GDT_API_URL=http://127.0.0.1:9 "${G[@]}" result --kind test --result failed >/dev/null; sleep 2
+"${G[@]}" result --kind test --result succeeded >/dev/null; settle; NEWER=$(proj .latest_results.test.event_id)
+"${L[@]}" "${G[@]}" flush; settle
+ok "a delayed older result reaches history" "$(events | jq '[.[]|select(.type=="result" and .machine=="laptop" and .result.kind=="test")]|length')" 1
+ok "and never replaces the newer one" "$(proj .latest_results.test.event_id)/$(derived test)" "$NEWER/$NEWER"
+db | jq '{body:([.comments[][] | select(.body | contains("frogbox-gdt:event:v2") and contains("\"type\":\"result\""))][-1].body)}' \
+  | curl -s -X POST -H 'Content-Type: application/json' -d @- "$API_I/$(pissue)/comments" >/dev/null
+for i in $(seq 150); do curl -s -X POST -d '{"body":"unrelated comment"}' "$API_I/$(pissue)/comments" >/dev/null; done
+"${G[@]}" result --kind build --result succeeded >/dev/null; settle
+ok "history now spans pages" "$(db | jq --arg n "$(pissue)" '.comments[$n] | length > 150')" true
+put_proj ""; OUT=$("${G[@]}" reconcile)
+ok "reconcile rebuilds a lost record from all pages, ignoring duplicates" "$OUT/$(all_derived)" "gdt: project record reconciled from history/yyy"
+put_proj '{"schema":"frogbox.gdt.project/2","project_id":"p-offline01","project":"Offline Test","lifecycle":"active","latest_results":{"build":null,"check":null,"test":null},"gdt_version":"0.2.0"}'
+hook R SessionEnd '{reason:"other"}'; settle
+ok "a record without updated_at is rebuilt by the next event" "$(all_derived)" yyy
+
+echo "-- lookup among several session issues (local publish cache lost)"
+ok "precondition: several session issues" "$(db | jq '[.issues[] | select(.body|contains("frogbox-gdt:session:v2"))] | length > 2')" true
+rm -f "$SD/sessions/A.pub.json"; hook A UserPromptSubmit; settle
+ok "existing issue found and updated, no duplicate" "$(db | jq '[.issues[] | select((.body|contains("frogbox-gdt:session:v2")) and (.body|contains("\"session_id\":\"A\"")))] | length')/$(rec A .activity)" 1/working
+hook A Stop; settle
+
 echo "-- session end"
 hook A SessionEnd '{reason:"prompt_input_exit"}'; settle
 ok "ended and closed" "$(rec A .activity)/$(issue A .state)" ended/closed
@@ -166,7 +204,8 @@ n = 0
 for i in db["issues"].values():
     kind = "project" if "frogbox-gdt:project:v2" in i["body"] else "session"
     jsonschema.validate(blk(i["body"]), S[kind]); n += 1
-    for c in db["comments"][str(i["number"])]: jsonschema.validate(blk(c["body"]), S["event"]); n += 1
+    for c in db["comments"][str(i["number"])]:
+        if "frogbox-gdt:event:v2" in c["body"]: jsonschema.validate(blk(c["body"]), S["event"]); n += 1
 print(f"  validated {n} records")
 EOF
 else echo "  (jsonschema not installed: schema check skipped)"; fi

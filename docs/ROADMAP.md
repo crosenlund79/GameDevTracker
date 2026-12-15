@@ -13,8 +13,8 @@ The milestones and constraints below were set by the owner's master commission (
 | # | Milestone | Status |
 |---|---|---|
 | M001 | Initial foundations and architecture reviews | **Done.** GDT 0.1.0 (protocol v1), Unity pack 1.0.0, `/dev` UI (not connected), [architecture review](ARCHITECTURE_REVIEW.md). |
-| M002 | Architecture hardening | **Done** (approved for release 2026-12-15). `main` holds it, and release `gdt-v0.2.0` is commit `c5e14dc`. The owner still has to push the tag and make `main` the default branch: sessions can't ([RELEASING.md](RELEASING.md#state-of-the-repository)). Verified offline and on the web path; real-world verification is M003. |
-| M003 | Engine-free integration sandbox and real-world verification | **In progress.** The sandbox is ready: GameDevTrackerTest `main`, installed from `gdt-v0.2.0`, with the offline self-test passing (47 passed, 0 failed). Waiting for the owner's Windows acceptance runs. Outstanding issue [OI-1](DESIGN.md#12-outstanding-issues) is open. |
+| M002 | Architecture hardening | **Done** (approved for release 2026-12-15). Release `gdt-v0.2.0` is commit `c5e14dc`; superseded by `gdt-v0.2.1`. The owner pushes the tags and makes `main` the default branch: sessions can't ([RELEASING.md](RELEASING.md#state-of-the-repository)). Verified offline and on the web path; real-world verification is M003. |
+| M003 | Engine-free integration sandbox and real-world verification | **In progress.** OI-1 is fixed in GDT 0.2.1 (approved 2026-12-15, verified offline). The sandbox, GameDevTrackerTest `main`, is installed from `gdt-v0.2.1` and its offline self-test passes. Waiting for the owner's Windows acceptance runs. |
 | M004 | Unity and Godot starter pack integration | Pending |
 | M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | Pending |
 | M006 | FrogBox website live monitoring, portfolio, history and statistics | Pending |
@@ -55,19 +55,19 @@ Goal: prove GDT 0.2.x on real machines with no engine before any engine pack dep
 | Item | Status |
 |---|---|
 | Write access for this thread to all five repositories | **Verified**: push access attached for GameDevTracker, GameDevTrackerTest, `_StarterUnityPack`, `_StarterGodotPack` and FrogBoxGames. Only GameDevTracker and GameDevTrackerTest were written to. Sessions can't push tags, create releases or change repository settings (the session's GitHub proxy refuses them), so the owner does those. |
-| GameDevTrackerTest prepared from the released infrastructure | **Done**: installed by the release installer from a clean checkout of tag `gdt-v0.2.0`; `install.json` records the tag and commit. Published as "Tracker Sandbox" with the `gdt-test` label. |
+| GameDevTrackerTest prepared from the released infrastructure | **Done**: installed by the release installer from a clean checkout of tag `gdt-v0.2.0`, then upgraded in place to `gdt-v0.2.1`. `install.json` records the tag and commit. Published as "Tracker Sandbox" with the `gdt-test` label. |
 | Engine-free simulated operations | **Done**: `sim/sim.ps1` and `sim/sim.sh` cover succeeded, failed, not run (exit 3), dry run, long-running and aborted runs. Missing-tool not_run comes from the wrapper. |
 | Concurrent sessions, unattributed runs, network interruption | **Done**: acceptance scenarios S5 and S7, plus manual M7 and M8 |
-| One-command acceptance and Windows instructions | **Done**: `ACCEPTANCE.md`. Setup is one command (`Setup-Machine.ps1`), the automated run is one command (`Run-Acceptance.ps1`, S0–S9, 48 checks), the live view is `Status.ps1`, then 11 manual checks with Claude Code. Results go to `acceptance/results/<machine>.md`. |
-| Offline self-test of the runner (PowerShell 7 on Linux, mock GitHub) | **Verified**: 47 passed, 0 failed, 1 informational |
+| One-command acceptance and Windows instructions | **Done**: `ACCEPTANCE.md`. Setup is one command (`Setup-Machine.ps1`), the automated run is one command (`Run-Acceptance.ps1`, S0–S9), the live view is `Status.ps1`, then 11 manual checks with Claude Code. Results go to `acceptance/results/<machine>.md`. |
+| Offline self-test of the runner (PowerShell 7 on Linux, mock GitHub) | **Verified** with 0.2.1: see [VERIFICATION.md](VERIFICATION.md) |
 | Real-world runs on Desktop, Laptop, Shadow PC | **Pending** (owner) |
 | Web (best effort, never blocks M003) | **Pending**, optional |
-| OI-1 concurrent project-result race | **Investigated, open**: reproduced offline, recommendation in [DESIGN.md §12](DESIGN.md#12-outstanding-issues), fix awaits approval. Must be resolved before production rollout (M007). |
+| OI-1 concurrent project-result race | **Resolved in 0.2.1, verified offline**. History is authoritative; `latest_results` is a reconciled, self-verifying cache (AD-19, [DESIGN.md §12](DESIGN.md#12-resolved-issues)). `tools/race-repro.sh` went from 5 of 5 lost to 0 lost in every variant. The real-GitHub check is S6 in the Windows acceptance run. |
 
 Exit criteria:
 1. The acceptance run (S0–S9) and the manual checks (M1–M11) pass on Desktop, Laptop and Shadow PC (Windows PowerShell 5.1, Git for Windows). The mapping to the review's V and R checks is in [VERIFICATION.md §3](VERIFICATION.md#3-m003-checklist-real-world).
 2. Fixes are released as `gdt-v0.2.x` and installed into the sandbox from the tag.
-3. OI-1 has an approved resolution: implemented in a `gdt-v0.2.x` release, or explicitly scheduled before M007.
+3. OI-1: done in `gdt-v0.2.1`, pending real-world confirmation (S6 passes on the machines).
 4. Web: the outcome is recorded when available. It never blocks the milestone.
 
 ## Interface requirements for later milestones (agreed now, built later)

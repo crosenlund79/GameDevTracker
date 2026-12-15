@@ -2,7 +2,7 @@
 
 This is the current architecture of the FrogBox status register, and the log of approved decisions. The wire format is in [PROTOCOL.md](PROTOCOL.md), the plan in [ROADMAP.md](ROADMAP.md), and what is and isn't verified in [VERIFICATION.md](VERIFICATION.md). [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) is the historical review (2026-12-15) that this design answers.
 
-Current version: GDT **0.2.0**, protocol **v2**.
+Current version: GDT **0.2.1**, protocol **v2**.
 
 ## 1. Shape
 
@@ -84,7 +84,7 @@ A result with no known identity is still recorded honestly at **project** level,
 - A write that may have landed without confirmation (timeout, reset, 5xx) marks the event `uncertain`. Before posting again, the reporter searches the project record's comments for that `event_id`. Consumers also deduplicate by `event_id`.
 - Issue creation is never blind. Before creating a session or project issue, the reporter looks it up by label. A failed lookup postpones the write.
 - Any later hook, heartbeat or `SessionStart` retries everything pending on that machine (the last 7 days of sessions, and the whole outbox). One publisher runs at a time; others leave a mark and exit.
-- The project record is a read-merge-write keyed by `finished_at` per kind, so an older result never replaces a newer one when the writes are sequential. Concurrent merges from two machines can lose a result in the record, though never in history: see outstanding issue [OI-1](#12-outstanding-issues).
+- **History is authoritative; the project record is a recoverable cache** (AD-19). Every event's comment is posted before the record is touched. The record's `latest_results` is then reconciled from history, independently per kind, and verified after each write. Any later event, or `gdt reconcile`, repairs it. Details: [§12, OI-1](#12-resolved-issues).
 
 ## 7. Configuration, aliases and opt-out
 
@@ -137,6 +137,7 @@ Approved by the owner in the M002 commission (2026-12-15) unless marked *impleme
 | AD-16 | *Implementation choice:* a result value `aborted` for operations whose wrapper died. This is more honest than `failed`, and it never replaces a verified result. |
 | AD-17 | *Implementation choice:* commissions are published without free text. Only an optional milestone id such as `M002` (`^[A-Z]{1,4}[0-9]{1,4}$`) is allowed, so no private title can leak. |
 | AD-18 | *Implementation choice:* the project id is opaque (`p-` + 10 hex) by default, so it can never reveal a private repository name. |
+| AD-19 | Approved by the owner (2026-12-15, OI-1): permanent event history is the authoritative source of truth for latest results. The project record's `latest_results` is a recoverable cache, reconciled per kind from history by every writer and verified after each write. Readers that need exactness derive from history. |
 
 ## 11. Simplifications made in M002
 
@@ -148,9 +149,9 @@ Approved by the owner in the M002 commission (2026-12-15) unless marked *impleme
 - `.claude/gdt/VERSION` is replaced by `install.json`, which also records the commit.
 - Still deliberately absent: a janitor Action (consumers derive `stale`), a central plugin (vendored files are pinned instead), per-event activity history (the issue label timeline already records every activity change at no cost), and any Unity- or Godot-specific code.
 
-## 12. Outstanding issues
+## 12. Resolved issues
 
-### OI-1: concurrent project-result merges (resolve before production rollout, M007)
+### OI-1: concurrent project-result merges (resolved in GDT 0.2.1)
 
 **Problem.** `latest_results` lives in one issue body, written read-modify-write: GET the record, merge one event, PATCH the whole body. GitHub's issues API has no conditional update (no `If-Match`), so two publishers that interleave lose an update. For example, machine 1 reads, machine 2 reads, machine 2 writes, machine 1 writes: machine 2's result is gone from the record. This is not limited to the same kind or the same second. A build and a check merged concurrently can drop either one, because the whole body is rewritten. The publisher lock is per machine, so it serialises only one machine's writes.
 
@@ -173,11 +174,22 @@ Approved by the owner in the M002 commission (2026-12-15) unless marked *impleme
 | D. A single serialised writer (GitHub Action on `issue_comment` with a concurrency group, or the Worker) | yes | a new moving part | rejected for now (no new services; see OD-4) |
 | E. Drop `latest_results` from the record | yes | every reader must page history | kept in reserve if B proves insufficient |
 
-**Recommendation (pending the owner's approval).**
+**Resolution (approved 2026-12-15, implemented in 0.2.1).** Options A and B were adopted (AD-19).
 1. Make permanent history **authoritative** for latest results, and the record's `latest_results` a **self-healing cache** (A + B).
-2. Implement B in both reporters as a patch release (`gdt-v0.2.x`, no record or command change), with `tools/race-repro.sh` turned into a passing offline test.
+2. B is in both reporters (0.2.1, no record change; one new command, `reconcile`). `tools/race-repro.sh` now passes, and the offline suites cover the repair paths.
 3. The M006 Worker derives from history, using the record only as a hint, so even a residual gap never reaches the public view.
 4. Readers (Worker, `/dev`, packs) must treat history as the source of truth from now on.
 
 Why B works: every result's comment is posted before its merge, so whenever the record's PATCH happened, the comment is at most a few seconds older. Reading comments since `updated_at` minus a margin therefore sees every result that a concurrent writer could have dropped, and finished_at ordering picks the right one.
+
+**How 0.2.1 implements it** (`merge_project` / `MergeProject`):
+- **Read:** the record, then history comments since the earlier of the record's `updated_at` and the issue's server-side `updated_at`, minus 10 minutes. With no `updated_at`, or with `gdt reconcile`, all of history is read. Comments are paged 100 at a time, up to 10,000.
+- **Count only verified results:** owner-authored event comments with the v2 marker, `type: result`, this `project_id`, `succeeded` or `failed`, and a valid kind.
+- **Pick per kind, independently:** the newest of the cached entry, those events and the writer's own event, by (`finished_at`, `event_id`). Duplicates and delayed events are harmless: a duplicate is the same entry, and a delayed older event loses on `finished_at`. Picking a maximum also means a reconciliation can never move a kind backwards.
+- **Write only on change**, then wait 1 to 3 s at random and reconcile again (at most 3 rounds). If a concurrent writer overwrote the record with stale data in between, this repairs it.
+- **Cost:** one extra GET for each event, plus a re-read after a write. Heartbeats make no reads and never touch the record or history (offline test).
+
+**Evidence after the fix** (`tools/race-repro.sh`, 2026-12-15): 0 lost updates in all 30 rounds, run as 5 rounds each of bash, PowerShell, and mixed bash and PowerShell, at 0.5 s and 0.1 s latency.
+
+Before the fix it was 5 of 5. Remaining theoretical gap: a stale write that lands after all three of a writer's verification rounds. Any later event, or `gdt reconcile`, repairs it, and history-deriving readers never see it.
 

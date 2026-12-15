@@ -11,6 +11,7 @@
     build|check|test [--dry-run] -- <cmd> [args]   aliases of run --kind <x>
     result --kind K --result succeeded|failed|not_run [--dry-run] [--session ID]
     commission completed [--ref M002] [--session ID]
+    reconcile                                      rebuild the project record from the whole event history
     show | version
     flush | heartbeat <sid> <tok>                  (internal)
 
@@ -23,7 +24,7 @@ if ($args.Count -gt 0) { $Command = [string]$args[0]; $Rest = @($args | Select-O
 
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 6) { Remove-TypeData -TypeName System.Array -ErrorAction SilentlyContinue }
-$GDT_VERSION = '0.2.0'
+$GDT_VERSION = '0.2.1'
 $S_SESSION = 'frogbox.gdt.session/2'
 $S_EVENT = 'frogbox.gdt.event/2'
 $S_PROJECT = 'frogbox.gdt.project/2'
@@ -284,17 +285,31 @@ function Gh([string]$method, [string]$path, $body) {
   }
 }
 
+function GhList([string]$path) {
+  # GET a JSON array as a flat object[]. Invoke-RestMethod can hand back the whole array as one pipeline item,
+  # which would make per-item filters and page counts silently wrong.
+  $out = New-Object Collections.ArrayList
+  foreach ($x in @(Gh 'GET' $path $null)) {
+    if ($x -is [array]) { foreach ($y in $x) { if ($null -ne $y) { [void]$out.Add($y) } } }
+    elseif ($null -ne $x) { [void]$out.Add($x) }
+  }
+  return , ($out.ToArray())
+}
+
 function FindIssue([string]$labels, [string]$sid) {
   # Lowest-numbered owner-created GDT issue with these labels (and this session id). Throws if the lookup fails.
-  $list = Gh 'GET' "/repos/$($CFG.repo)/issues?labels=$labels&state=all&creator=$($CFG.owner)&per_page=100&sort=created&direction=asc" $null
   $rx = $null; if ($sid) { $rx = '"session_id"\s*:\s*"' + [Regex]::Escape($sid) + '"' }
-  $best = $null
-  foreach ($i in @($list)) {
-    if (-not $i -or $i.user.login -ne $CFG.owner -or -not ([string]$i.body).Contains('<!-- frogbox-gdt:')) { continue }
-    if ($rx -and -not ([string]$i.body -match $rx)) { continue }
-    if ($null -eq $best -or [int]$i.number -lt $best) { $best = [int]$i.number }
+  for ($pg = 1; $pg -le 10; $pg++) {   # oldest first, so the first page with a match holds the lowest number
+    $list = GhList "/repos/$($CFG.repo)/issues?labels=$labels&state=all&creator=$($CFG.owner)&per_page=100&page=$pg&sort=created&direction=asc"
+    $best = $null
+    foreach ($i in $list) {
+      if (-not $i -or $i.user.login -ne $CFG.owner -or -not ([string]$i.body).Contains('<!-- frogbox-gdt:')) { continue }
+      if ($rx -and -not ([string]$i.body -match $rx)) { continue }
+      if ($null -eq $best -or [int]$i.number -lt $best) { $best = [int]$i.number }
+    }
+    if ($null -ne $best -or $list.Count -lt 100) { return $best }
   }
-  return $best
+  return $null
 }
 
 function SessionPayload($s) {
@@ -351,35 +366,76 @@ function ProjectIssue($pj) {
   return $n
 }
 
-function MergeProject([int]$issue, $entry) {
-  # Keep the project record current: alias, lifecycle and the latest VERIFIED result per kind.
-  $cur = Gh 'GET' "/repos/$($CFG.repo)/issues/$issue" $null
-  $o = JsonBlock $cur.body
-  if (-not $o) { $o = [ordered]@{} }
-  $lr = [ordered]@{ build = $null; check = $null; test = $null }
-  if ($o.latest_results) { foreach ($k in @('build', 'check', 'test')) { if ($o.latest_results.Contains($k)) { $lr[$k] = $o.latest_results[$k] } } }
-  $upd = $o.updated_at; if (-not $upd) { $upd = NowUtc }
-  $r = [ordered]@{ schema = $S_PROJECT; project_id = $entry.project.project_id; project = $entry.project.project; lifecycle = $entry.project.lifecycle
-    latest_results = $lr; updated_at = $upd; gdt_version = $GDT_VERSION }
-  $ev = $entry.event
-  if ($ev.type -eq 'result' -and @('succeeded', 'failed') -contains $ev.result.result) {
-    $k = $ev.result.kind; $prev = ''
-    if ($lr[$k]) { $prev = [string]$lr[$k].finished_at }
-    if ([string]::CompareOrdinal($prev, [string]$ev.result.finished_at) -le 0) {
-      $lr[$k] = [ordered]@{ result = $ev.result.result; finished_at = $ev.result.finished_at; session_id = $ev.session_id; machine = $ev.machine; event_id = $ev.event_id }
+function ResultCandidate($e, [string]$projectId) {
+  # A verified (succeeded/failed) result event as a latest_results entry, or $null.
+  if (-not ($e -is [Collections.IDictionary]) -or $e.type -ne 'result' -or $e.project_id -ne $projectId -or -not ($e.result -is [Collections.IDictionary])) { return $null }
+  $r = $e.result
+  if (@('build', 'check', 'test') -notcontains $r.kind -or @('succeeded', 'failed') -notcontains $r.result -or -not ($r.finished_at -is [string]) -or -not ($e.event_id -is [string])) { return $null }
+  return [ordered]@{ kind = $r.kind; e = [ordered]@{ result = $r.result; finished_at = $r.finished_at; session_id = $e.session_id; machine = $e.machine; event_id = $e.event_id } }
+}
+function IsNewer($a, $b) {
+  # $true if entry $b sorts after entry $a by (finished_at, event_id), ordinal like jq.
+  if (-not $b) { return $false }
+  if (-not $a) { return $true }
+  $c = [string]::CompareOrdinal([string]$b.finished_at, [string]$a.finished_at)
+  if ($c -ne 0) { return ($c -gt 0) }
+  return ([string]::CompareOrdinal([string]$b.event_id, [string]$a.event_id) -gt 0)
+}
+
+function MergeProject([int]$issue, $entry, [bool]$full) {
+  # Reconcile the project record, a recoverable cache of the event history (DESIGN.md section 12). Each kind
+  # independently gets the newest (finished_at, event_id) succeeded/failed result among the record, this event and
+  # the history comments since the record's updated_at minus 10 minutes (all of them when $full). After a write it
+  # waits briefly and reconciles again, so a concurrent writer can't erase it.
+  if ($entry) { $pj = $entry.project }
+  else { $pj = [ordered]@{ project_id = $CFG.project_id; project = $CFG.project; lifecycle = $CFG.lifecycle; test = [bool]$CFG.test } }
+  for ($try = 0; $try -lt 3; $try++) {
+    $cur = Gh 'GET' "/repos/$($CFG.repo)/issues/$issue" $null
+    $o = JsonBlock $cur.body
+    if (-not ($o -is [Collections.IDictionary])) { $o = [ordered]@{} }
+    $since = ''
+    if (-not $full -and $o.updated_at) {
+      $t = ParseUtc ([string]$o.updated_at)
+      $srv = ParseUtc ([string](ToHash $cur.updated_at))
+      if ($srv -gt [DateTime]::MinValue -and $srv -lt $t) { $t = $srv }   # a fast writer clock can't skip comments
+      $since = '&since=' + $t.AddMinutes(-10).ToString('yyyy-MM-ddTHH:mm:ssZ')
     }
+    $cands = New-Object Collections.ArrayList
+    for ($pg = 1; $pg -le 100; $pg++) {
+      $list = GhList "/repos/$($CFG.repo)/issues/$issue/comments?per_page=100&page=$pg$since"
+      foreach ($c in $list) {
+        if (-not $c -or $c.user.login -ne $CFG.owner -or -not ([string]$c.body).Contains('<!-- frogbox-gdt:event:v2 -->')) { continue }
+        $x = ResultCandidate (JsonBlock $c.body) $pj.project_id
+        if ($x) { [void]$cands.Add($x) }
+      }
+      if ($list.Count -lt 100) { break }
+      if ($pg -eq 100) { Log 'reconcile: history read stopped at 10000 comments' }
+    }
+    if ($entry) { $x = ResultCandidate $entry.event $pj.project_id; if ($x) { [void]$cands.Add($x) } }
+    $lr = [ordered]@{ build = $null; check = $null; test = $null }
+    if ($o.latest_results -is [Collections.IDictionary]) {
+      foreach ($k in @('build', 'check', 'test')) {
+        $v = $null; if ($o.latest_results.Contains($k)) { $v = $o.latest_results[$k] }
+        if ($v -is [Collections.IDictionary] -and $v.finished_at -is [string] -and @('succeeded', 'failed') -contains $v.result) { $lr[$k] = $v }
+      }
+    }
+    foreach ($c in $cands) { if (IsNewer $lr[$c.kind] $c.e) { $lr[$c.kind] = $c.e } }
+    $upd = $o.updated_at; if (-not $upd) { $upd = NowUtc }
+    $r = [ordered]@{ schema = $S_PROJECT; project_id = $pj.project_id; project = $pj.project; lifecycle = $pj.lifecycle
+      latest_results = $lr; updated_at = $upd; gdt_version = $GDT_VERSION }
+    $oc = [ordered]@{}; foreach ($k in @($o.Keys)) { if ($k -ne 'updated_at') { $oc[$k] = $o[$k] } }
+    $nc = [ordered]@{}; foreach ($k in @($r.Keys)) { if ($k -ne 'updated_at') { $nc[$k] = $r[$k] } }
+    if ((ToJson $nc) -eq (ToJson $oc)) { return }
+    $r.updated_at = NowUtc
+    $null = Gh 'PATCH' "/repos/$($CFG.repo)/issues/$issue" (ProjectBody $r ([bool]$pj.test))
+    Start-Sleep -Milliseconds (Get-Random -Minimum 1000 -Maximum 3000)   # then verify: re-read and repair what a concurrent writer overwrote
   }
-  $oc = [ordered]@{}; foreach ($k in @($o.Keys)) { if ($k -ne 'updated_at') { $oc[$k] = $o[$k] } }
-  $nc = [ordered]@{}; foreach ($k in @($r.Keys)) { if ($k -ne 'updated_at') { $nc[$k] = $r[$k] } }
-  if ((ToJson $nc) -eq (ToJson $oc)) { return }
-  $r.updated_at = NowUtc
-  $null = Gh 'PATCH' "/repos/$($CFG.repo)/issues/$issue" (ProjectBody $r ([bool]$entry.project.test))
 }
 
 function CommentExists([int]$issue, [string]$eventId, [string]$since) {
   $rx = '"event_id"\s*:\s*"' + [Regex]::Escape($eventId) + '"'
   for ($pg = 1; $pg -le 10; $pg++) {
-    $list = @(Gh 'GET' "/repos/$($CFG.repo)/issues/$issue/comments?since=$since&per_page=100&page=$pg" $null)
+    $list = GhList "/repos/$($CFG.repo)/issues/$issue/comments?since=$since&per_page=100&page=$pg"
     foreach ($c in $list) { if ($c -and $c.user.login -eq $CFG.owner -and ([string]$c.body -match $rx)) { return $true } }
     if ($list.Count -lt 100) { return $false }
   }
@@ -635,6 +691,14 @@ switch ($Command) {
     } else { Write-Host 'session: unknown (set by hooks via GDT_SESSION_ID)' }
     exit 0
   }
+  'reconcile' {
+    try {
+      $pj = [ordered]@{ project_id = $CFG.project_id; project = $CFG.project; lifecycle = $CFG.lifecycle; test = [bool]$CFG.test }
+      MergeProject (ProjectIssue $pj) $null $true
+      Write-Host 'gdt: project record reconciled from history'
+    } catch { Log "reconcile: $($_.Exception.Message)"; Write-Host 'gdt: tracker not reachable; nothing changed' }
+    exit 0
+  }
   'version' { Write-Host $GDT_VERSION; exit 0 }
-  default { Write-Host "FrogBox GDT $GDT_VERSION. Commands: hook <Event> | run --kind K [--dry-run] -- <cmd> | build|check|test -- <cmd> | result --kind K --result R | commission completed [--ref M002] | show | version"; exit 0 }
+  default { Write-Host "FrogBox GDT $GDT_VERSION. Commands: hook <Event> | run --kind K [--dry-run] -- <cmd> | build|check|test -- <cmd> | result --kind K --result R | commission completed [--ref M002] | reconcile | show | version"; exit 0 }
 }

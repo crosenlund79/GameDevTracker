@@ -1,11 +1,24 @@
 # Changelog
 
-## Unreleased (documentation and test tooling; no reporter change)
+## 0.2.1 (2026-12-15), OI-1 fix and M003 preparation
 
-- M003 preparation: GameDevTrackerTest sandbox installed from `gdt-v0.2.0`, with acceptance scripts in that repository.
-- OI-1 documented and reproduced: concurrent project-record merges can drop a result. `tools/race-repro.sh`; a `latency` option in `tools/mock-github.py`. Readers derive latest results from history (PROTOCOL.md).
-- `tools/test-install.sh` runs the installer from an untagged copy of the working tree, so it no longer fails when the checkout sits on a release tag.
-- Corrected: release status (the tag push and default-branch switch are owner steps) and the "next event repairs the record" claim.
+- **Concurrent result merges fixed (OI-1).** Permanent event history is authoritative, and the project record's `latest_results` is a recoverable cache (AD-19).
+  - Every event reconciles the record from history, per kind, by (`finished_at`, `event_id`), from comments since the record's `updated_at` minus 10 min, paged.
+  - Each write is verified and repaired up to 3 times.
+  - Duplicate and delayed events can't regress a kind. Heartbeats make no extra requests.
+- New command `reconcile`: rebuilds the project record from the whole history.
+- Issue lookups page beyond 100 results.
+- PowerShell: GitHub list responses are flattened. In 0.2.0, a list could arrive as one item: comment paging silently stopped at the first page, and a session lookup with a lost local cache could fail once several session issues matched.
+- Tests:
+  - offline cases for a dropped result, a delayed older result, a duplicate event, a multi-page rebuild, a record without `updated_at`, and heartbeat request economy;
+  - `tools/race-repro.sh` (bash, PowerShell or mixed) now must pass;
+  - mock `latency` option and issue-list paging;
+  - `test-install.sh` runs from an untagged source copy.
+- Docs:
+  - OI-1 analysis and resolution (DESIGN §12, PROTOCOL);
+  - release status corrected (tag pushes and the default-branch switch are owner steps);
+  - the incorrect "next event repairs the record" claim removed;
+  - GameDevTrackerTest sandbox and Windows acceptance (ROADMAP, VERIFICATION).
 
 ## 0.2.0 (2026-12-15), M002 architecture hardening
 
