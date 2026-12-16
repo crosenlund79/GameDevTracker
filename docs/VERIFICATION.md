@@ -138,3 +138,19 @@ Production deployment approved by the owner (2026-12-15). FrogBoxGames `main` wa
 | Portfolio inventory read only small text files through shallow, blob-less fetches; no game repository was changed | **Done** (private plan; see ROADMAP M007) |
 | Pack and tracker installs from GitHub at the pinned tags | **Pending**: tags not pushed yet (owner) |
 | A new web session following the standard startup unprompted | **Pending** (next web session) |
+
+## 9. M008 operational readiness
+
+| Check | Result |
+|---|---|
+| Production `/api/gdt/status`: `mode: live`, `test_records: excluded`, `auth: token`, `stale: false`; real projects only (Chicago 1932, Pocket Pistons, Stronghold, The Architects, Unwritten Memories); `?scope=sandbox` only Tracker Sandbox and Tracker Test | **Passed** |
+| Status accuracy against the tracker issues: Chicago 1932 B and C passed (real laptop runs), and its build dry run was recorded as `dry_run` without changing B; Pocket Pistons commission completed (web); machines laptop, shadow, web attributed correctly | **Passed** |
+| The installing session's start missing in two games (record and end event present). Cause: its hooks first fired after `SessionStart` | **Found and fixed** in 0.2.3 (`first_seen`); offline test added. Existing records aren't rewritten. |
+| GDT 0.2.3 offline suites | **Passed**: sh 68/0, ps1 66/0, install 40/0 (new: exit 130/143 → `aborted`, B unchanged; first sight emits `session_started`) |
+| Adoption install from a depth-1 clone at `gdt-v0.2.3` into a repository with its own `CLAUDE.md`; re-run | **Passed**: own content kept, block added, re-run unchanged |
+| Unity pack 1.2.0 Test-Pack (local `gdt-v0.2.3`): existing-project install, upgrade, re-run, tracker pin | **Passed** (all checks) |
+| Godot pack 1.4.0: tracker at 0.2.2, upgrade to 0.2.3 (only reporter files and `install.json` change, `project_id` kept), re-run unchanged | **Passed** |
+| Dashboard legend and accessible badges: UI suite and smoke against local `wrangler dev`; phone width (360 px) on the built version: legend opens, six entries, no overflow, no page errors, live data synced | **Passed** (57/57, 70/70) |
+| The new dashboard version live on https://frogbox.games/dev/ | **Pending (owner):** the build succeeded but Cloudflare did not promote it; production still serves the M007 version. Public site paths unchanged. |
+| GitHub convention in both packs and the canonical docs | **Implemented** (documentation; followed in ordinary use) |
+| Web startup unprompted, Windows session identity in tool commands, Unity `gdt result` and Godot GUT results, Windows aborted mapping, PowerShell 5.1 execution | **Pending** (ordinary use; see ROADMAP M008) |

@@ -16,14 +16,14 @@ Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs c
 |---|---|---|
 | M001 | Initial foundations and architecture reviews | **Done.** GDT 0.1.0 (protocol v1), Unity pack 1.0.0, `/dev` UI (not connected), [architecture review](ARCHITECTURE_REVIEW.md). |
 | M002 | Architecture hardening | **Done** (approved for release 2026-12-15). Release `gdt-v0.2.0` is commit `c5e14dc`; superseded by `gdt-v0.2.1`. The owner pushes the tags and makes `main` the default branch: sessions can't ([RELEASING.md](RELEASING.md#state-of-the-repository)). Verified offline and on the web path; real-world verification is M003. |
-| M003 | Engine-free integration sandbox and real-world verification | **In progress.** GDT 0.2.1 is installed in the sandbox. **Laptop run done** (2026-12-15): automated 48 of 49 passed, manual M1–M9 and M11 passed, M10 pending. The one failure (S8.3) and a `Status.ps1` display defect were faults in the sandbox tools, not in GDT; both are fixed (sandbox commit `018bd40`). Desktop and Shadow PC runs pending. |
+| M003 | Engine-free integration sandbox and real-world verification | **Closed by M008.** The laptop run is done (2026-12-15): 48 of 49 automated checks passed, plus manual M1–M9 and M11; its one failure was in the sandbox tools, since fixed. The remaining Desktop and Shadow PC runs are replaced by ordinary use: the pilots report from the laptop, the Shadow PC and the web. Optional later: M10. |
 | M006A | Live development dashboard (brought forward, 2026-12-15) | **Done; in production** since M007 (2026-12-15): https://frogbox.games/dev/ reads live GameDevTracker data. The owner checked the preview on a phone before the deployment was approved. See [M006A](#m006a-live-development-dashboard) and [VERIFICATION.md §8](VERIFICATION.md#8-m007-operational-rollout). |
 | M004 | Unity and Godot starter pack integration; first real projects | **Implemented; controlled pilot ready** (2026-12-15). Unity pack 1.1.1 and Godot pack 1.3.1 install the pinned `gdt-v0.2.2`. **Web reporting verified** with Pocket Pistons (tracker issues 21 and 22), and its startup procedure is standard in GDT 0.2.2. Pilot projects (owner, 2026-12-15): **The Architects (Unity)**, primary, and **Pocket Pistons (Godot)**, secondary, both with tracker-only integrations. Stronghold and the legacy Godot implementation of The Architects keep their integrations with reporting disabled, outside the initial pilot. Engine runs and the first real sessions are the owner's. See [M004](#m004-first-real-project-integration). |
-| M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | Pending |
-| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | Pending. Repository discovery, portfolio administration and historical statistics, building on M005. |
+| M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | **Optional future.** A private inventory exists (M007, updated in M008); automated discovery isn't needed for maintenance. |
+| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | **Optional future.** The live monitor (M006A) is in production; portfolio and statistics pages aren't planned. |
 | M007 | Operational rollout: standard web reporting, final starter packs, production dashboard, portfolio rollout plan | **Implemented** (2026-12-15). Both pilots report to the live dashboard: The Architects from the Shadow PC, Pocket Pistons from Claude Code on the web. The owner checked both on a phone. Web startup is standard in GDT 0.2.2 and in Unity pack 1.1.2 and Godot pack 1.3.2. The dashboard is in production. The portfolio is inventoried, and a rollout plan is drafted privately and **awaiting the owner's approval**; no further game is retrofitted until then. Tags: owner. See [M007](#m007-operational-rollout). |
-| M008 | Bulk retrofit of applicable existing repositories | Pending: starts from the M007 rollout plan once the owner approves it. |
-| M009 | Infrastructure maintenance, upgrades, optional Android application evaluation | Pending |
+| M008 | Operational readiness (owner, 2026-12-15; replaces "bulk retrofit") | **Done** (2026-12-16). GDT 0.2.3, Unity pack 1.2.0, Godot pack 1.4.0, mandatory GitHub convention, dashboard B/C/T legend, reliability review of the reporting games, updated private inventory, adoption prompt, [operations handover](OPERATIONS.md). Games adopt one at a time when development resumes; there is no bulk retrofit. Owner actions below. See [M008](#m008-operational-readiness). |
+| M009 | Infrastructure maintenance, upgrades, optional Android application evaluation | **Maintenance mode** from 2026-12-16: fixes and upgrades on demand ([OPERATIONS.md](OPERATIONS.md#maintenance)). Android evaluation is optional. |
 
 ## M002: architecture hardening (GDT 0.2.0)
 
@@ -132,6 +132,49 @@ Exit criteria:
 1. The owner approves (or trims) the rollout list. The approved waves are retrofitted as M008.
 2. The release tags are pushed, so pack installs from GitHub reach the tracker step.
 3. A new web session follows the standard startup without being asked.
+
+## M008: operational readiness
+
+Commission (owner, 2026-12-15): the concept is proven (Stronghold, Chicago 1932, The Architects and Pocket Pistons reported from the laptop, the Shadow PC and the web). Consolidate the infrastructure for everyday development and enter maintenance mode. No gameplay changes, game builds, extensive test suites, new credentials or services, or speculative functionality.
+
+| Item | Status |
+|---|---|
+| **Production dashboard**: authenticated live data, mobile layout, synchronization, status accuracy | **Verified** at https://frogbox.games/dev/: live mode, `auth: token`, sandbox excluded, synced, five real projects. Chicago 1932's real check and build show as passed; its earlier dry run doesn't count. Public site unchanged ([VERIFICATION.md §9](VERIFICATION.md#9-m008-operational-readiness)). |
+| **B · C · T explanation** and small usability fixes: collapsed legend (passed, failed, not reported yet; dry, not-run and interrupted runs never count) and accessible result badges | **Implemented and verified** on the new Worker version (phone width, no overflow, no errors; UI suite 57/57, smoke 70/70). **Not yet live:** Cloudflare built the version but did not promote it to production (owner action 2). |
+| **Tracker reliability** (GDT 0.2.3) | **Implemented, verified offline** (sh 68/0, ps1 66/0, install 40/0). Interrupted or killed commands record `aborted`, never `failed`, so they can't replace a verified result. A session first seen outside `SessionStart` (the installing session) still records its start. Already correct before 0.2.3: only `succeeded`/`failed` update B/C/T, each kind independently; dry runs and `not_run` never do. |
+| **Review of the reporting games** (Stronghold, Chicago 1932, The Architects, Pocket Pistons) | **Done, read-only**: configuration, alias, all ten hooks, machine attribution (laptop, shadow, web) and commission completion (Pocket Pistons) are correct. Deferred changes (tracker upgrade to 0.2.3, GitHub workflow block, one pack-script note) are recorded privately and applied with the adoption prompt when each game resumes. Their branches are being developed in other sessions, so none was modified. |
+| **GitHub development convention** (mandatory) | **Implemented**: [DEVELOPMENT_CONVENTION.md](DEVELOPMENT_CONVENTION.md) (canonical, with a `CLAUDE.md` short form), Unity pack shared guidelines `## Git (mandatory)`, Godot pack guideline 12. One sync check per commission. |
+| **Starter packs, final**: Unity pack **1.2.0** (`main` `cd374eb`), Godot pack **1.4.0** (`main` `4b19158`), both pinning `gdt-v0.2.3` | **Verified**: Unity Test-Pack passed (install into an existing project keeps its settings and rules; upgrade and re-run change nothing). Godot: install at 0.2.2, upgrade to 0.2.3 (only reporter files change, `project_id` kept), re-run changes nothing. **Tags: owner.** |
+| **Claude Code on the web** | Unchanged and standard since 0.2.2: the managed block has Claude attach GameDevTracker once and flush. Nothing more can be automated without credentials: attaching is a Claude tool, not a hook. |
+| **Portfolio adoption**: updated private inventory (title, engine, dev branch, infrastructure version, tracker status, required changes) and a standard adoption prompt | **Done**: [ADOPTION.md](ADOPTION.md). The inventory is private (counts: 40 games; 5 reporting, 1 disabled; 20 active and 15 inactive without the tracker). |
+| **Operations handover** | **Done**: [OPERATIONS.md](OPERATIONS.md). |
+
+### Owner actions
+
+**Blockers** (something doesn't work until done):
+1. **Push the tracker tags** `gdt-v0.2.2` and `gdt-v0.2.3` ([RELEASING.md](RELEASING.md#state-of-the-repository)). Both packs and the adoption prompt install `gdt-v0.2.3`.
+2. **Promote the dashboard to production.** Workers Builds builds each push to `main` but no longer deploys it: production still serves the M007 version. Cloudflare → Workers & Pages → frogbox-games:
+   - **Deployments**: deploy the newest version, or run `npx wrangler versions deploy` in a FrogBoxGames clone and pick the newest version.
+   - **Settings → Build**: make sure the production branch is `main` and the deploy command is `npx wrangler deploy`, so later pushes deploy again.
+
+**To finish the release** (installs from `main` work meanwhile):
+
+3. Push the pack tags:
+   - Unity: `v1.0.0`, `v1.1.0`, `v1.1.1`, `v1.1.2`, `v1.2.0`;
+   - Godot: `v1.3.0`, `v1.3.1`, `v1.3.2`, `v1.4.0`.
+
+**Optional:**
+- Make `main` the default branch of GameDevTracker and the Unity pack.
+- Create GitHub releases.
+- Resolve Cloudflare Web Analytics vs the site's CSP (6 smoke checks).
+- When resuming each reporting game, run the adoption prompt; it applies the deferred changes.
+
+### Outstanding verification (by ordinary use)
+
+- A new web session follows the standard startup unprompted.
+- On Windows, `commission completed` and results carry the session: `GDT_SESSION_ID` reaches Bash and PowerShell tool commands. If not, `gdt` says "no known session".
+- First Unity results recorded with `gdt result` (The Architects, Stronghold) and a Godot GUT run through `gdt run` (Pocket Pistons).
+- An interrupted run on Windows showing as aborted (0.2.3); Windows PowerShell 5.1 executing the 0.2.3 reporter.
 
 ## Interface requirements for later milestones (agreed now, built later)
 
