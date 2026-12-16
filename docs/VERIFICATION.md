@@ -201,4 +201,37 @@ Implementation: a website preview branch, Cloudflare preview build (Workers Buil
 | `main` build (Workers Builds) | **Passed**: version uploaded with a preview URL, not deployed (production still serves M010) |
 | Production public endpoints after the merge: `/api/gdt/status` and `/api/gdt/history` contain tracker fields only (the protocol's own project `lifecycle` field, not owner settings); no notes, classifications, settings keys, synchronised repository data or GitHub history | **Passed** (2026-12-16) |
 | Production administration protected: page, portfolio, sync (GET, also with a trailing slash, and POST) and timeline redirect to Cloudflare Access sign-in | **Passed** (2026-12-16) |
-| Production runs M011; Cron Trigger running every 15 minutes | **Pending** (owner: deploy the latest `main` version and apply the trigger) |
+| Production runs M011; Cron Trigger running every 15 minutes | **Verified by the owner** (2026-12-16: in production, 15-minute synchronisation, private repository access and saved settings working) |
+
+## 12. M012 development and project intelligence
+
+Implementation: GDT 0.2.4 (commit `1e10eca`), a website preview branch with a Cloudflare preview build (Workers Builds, 2026-12-16), and starter pack branches for Unity 1.3.0 and Godot 1.5.0. Nothing here is in production yet. Repository names, counts and headline text from the real account are not recorded here (private).
+
+### Implemented and verified offline
+
+| Check | Result |
+|---|---|
+| GDT suites: `tools/test-offline.sh` (bash reporter), `tools/test-offline.sh ps1` (PowerShell reporter under PowerShell 7 on Linux), `tools/test-install.sh` | **Passed** (86, 84 and 41 checks) |
+| Headline: no key or wrong key algorithm, not reported, exit 0; set, published as `kid` + ciphertext only, `seq` bumped; ciphertext decrypts to the headline; non-ASCII text; 100-character limit; multi-byte text cut to what the key can encrypt; blank and session-less calls exit 0; `--clear`; key cache refreshed when stale | **Passed** (both reporters) |
+| No plaintext: the headline appears in no state file, outbox, log or published record | **Passed** (both reporters) |
+| Cross-check: a key generated and installed the way the Dev Center does it, a headline set by the bash reporter in a scratch game installed from a local `gdt-v0.2.4` tag (dry-run publishing), decrypted by the Dev Center's own code | **Passed** (text matched exactly) |
+| PowerShell 5.1 rules: `gdt.ps1` and `tools/*.ps1` are ASCII-only, with no `??`, `?.`, `&&` or `\|\|` | **Passed** (static check) |
+| Dev Center, offline (real SQLite, fake GitHub): branches ordered by latest commit, not by name; empty and uninspectable repositories told apart; roadmap headlines read only from a `## Current` / `## Planned` section, none when the section is missing or says nothing is planned; artwork found under `.frogbox/`, size limits, served only after sign-in; headline key installed once (the first key stays), refused cross-site, invalid keys rejected; decryption; statistics response | **Passed** (synchronisation 103/103, worker 46/46, history and administration 82/82, smoke 70/70) |
+| GraphQL queries validated against GitHub's published schema after the change | **Passed** |
+| Browser (Chromium 360×700, local `wrangler dev`, fake GitHub): Statistics page (filters, figures, chart, table view, machines, calendar, tooltips); headlines in the administration page and on the live view only after sign-in; artwork and placeholders; Upcoming roadmap; key installed from the browser; no horizontal overflow, no errors | **Passed** (UI suite 141/141) |
+| Starter packs: Unity pack self-test with the tracker installed from a local `gdt-v0.2.4` tag; Godot pack tracker install into a scratch game from the same tag | **Passed** |
+| Preview build | **Passed** (Workers Builds succeeded; version uploaded with a preview URL) |
+| Preview protected: pages and every new endpoint redirect to Cloudflare Access sign-in | **Passed** (2026-12-16) |
+| Production: the new admin endpoints already redirect to Access sign-in (production still runs M011) | **Passed** (2026-12-16) |
+
+### Pending
+
+| Check | Status |
+|---|---|
+| `gdt.ps1` under Windows PowerShell 5.1 on Windows (headline encryption uses .NET Framework RSA) | **Not tested** (no Windows machine here); first real Windows session will show it |
+| Headline key created by the owner's browser on first sign-in to the preview's administration page | **Pending** (owner) |
+| Real statistics, roadmap and artwork with the real account | **Pending** (owner review of the preview) |
+| Real headlines from real sessions | **Pending**: needs the `gdt-v0.2.4` tag (owner), production, and repositories that adopt 0.2.4 at their next normal update |
+| Production promotion | **Pending** (owner approval of the preview) |
+| Starter packs merged and tagged (`v1.3.0`, `v1.5.0`) | **Pending** (owner) |
+
