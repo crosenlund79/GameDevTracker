@@ -229,10 +229,10 @@ Implementation: GDT 0.2.4 (commit `1e10eca`), a website preview branch with a Cl
 | Check | Status |
 |---|---|
 | `gdt.ps1` under Windows PowerShell 5.1 on Windows (headline encryption uses .NET Framework RSA) | **Not tested** (no Windows machine here); first real Windows session will show it |
-| Headline key created by the owner's browser on first sign-in to the preview's administration page | **Pending** (owner) |
+| Headline key created by the owner's browser on first sign-in to the administration | **Done** (production serves the public key) |
 | Real statistics, roadmap and artwork with the real account | **Pending** (owner review of the preview) |
 | Real headlines from real sessions | **Pending**: needs the `gdt-v0.2.4` tag (owner), production, and repositories that adopt 0.2.4 at their next normal update |
-| Production promotion | Approved and merged (2026-12-16; see below); **deployment pending** (owner) |
+| Production promotion | **Done** (approved, merged and deployed 2026-12-16; see below) |
 | Starter packs merged and tagged (`v1.3.0`, `v1.5.0`) | **Pending** (owner) |
 
 ### Production merge (2026-12-16)
@@ -243,5 +243,5 @@ Implementation: GDT 0.2.4 (commit `1e10eca`), a website preview branch with a Cl
 | Configuration unchanged: `wrangler.jsonc` identical (settings database bound by name, `keep_vars`, Cron Trigger every 15 minutes, routes); no variable, secret or Access change | **Passed** (diff and deploy dry run) |
 | Regression suites on the merged tree: worker 46/46, history and administration 82/82, synchronisation 103/103, UI 141/141 (local `wrangler dev`, Chromium 360×700), smoke 70/70 | **Passed** |
 | `main` build (Workers Builds) | **Passed**: version uploaded, not deployed (Version ID in the M012 handover) |
-| Production runs M012 | **Pending** (owner deploys the version) |
+| Production runs M012: public headline key served, new Statistics page and assets live, every admin page and endpoint (including the key upload) redirects to Access sign-in; public status and history contain tracker fields only (no headline, roadmap, artwork or GitHub data) | **Passed** (2026-12-16, after the owner deployed) |
 
