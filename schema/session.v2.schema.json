@@ -151,6 +151,34 @@
       "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
       "description": "Last explicit commission completion in this session."
     },
+    "headline": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kid",
+            "ct"
+          ],
+          "properties": {
+            "kid": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,24}$",
+              "description": "Id of the Dev Center public key the headline was encrypted with."
+            },
+            "ct": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]{40,1400}={0,2}$",
+              "description": "Standard base64 RSA-OAEP (SHA-1, MGF1-SHA1) ciphertext of the UTF-8 headline."
+            }
+          }
+        }
+      ],
+      "description": "Optional (GDT 0.2.4+; older reporters omit it). The current commission headline (commission id and title), encrypted for the FrogBox Dev Center, which alone holds the private key. Never plaintext: readers without the key can only see that a headline exists. Null when none is set."
+    },
     "started_at": {
       "type": "string",
       "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"

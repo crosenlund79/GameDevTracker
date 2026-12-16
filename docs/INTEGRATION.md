@@ -8,14 +8,14 @@ Everything goes through the one installer, run from a GameDevTracker clone. Each
 
 ```powershell
 # install or upgrade from a release (recommended)
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -PublicName "My Game" -Ref gdt-v0.2.3
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -PublicName "My Game" -Ref gdt-v0.2.4
 
 # later upgrades keep config.json; only the release changes
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.3
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.4
 
 # public alias, opt-out, lifecycle
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.3 -PublicName "Codename Fox"
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.3 -Disable
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.4 -PublicName "Codename Fox"
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Ref gdt-v0.2.4 -Disable
 
 # remove everything GDT added (prints the project_id, to keep history on a reinstall)
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -Target C:\Dev\MyGame -Uninstall
@@ -62,6 +62,7 @@ Use `bash .claude/gdt/gdt.sh ...`, or `powershell -NoProfile -ExecutionPolicy By
 | `run --kind build\|check\|test [--dry-run] -- <command>` | Runs the command, records the operation and its outcome, and returns the command's exit code. `build`, `check` and `test` are short aliases. |
 | `result --kind K --result succeeded\|failed\|not_run [--dry-run]` | Records an outcome a script already knows. |
 | `commission completed [--ref M002]` | The commission is finished and verified. This is never inferred from Claude finishing a reply. |
+| `headline "M008 - Title"` / `headline --clear` | Sets or clears the session's commission headline (id and title only). It is encrypted for the FrogBox Dev Center and never published in plaintext (GDT 0.2.4, [PROTOCOL](PROTOCOL.md#session-record)). Not reported without a session or a key. |
 | `flush` | Publishes queued records now (normally the hooks do it). Used once at web session startup, below. |
 | `show` | Local state of the current session, auth mode, pending events. Never shows secrets. |
 

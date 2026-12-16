@@ -2,7 +2,7 @@
 
 The central, public development status register for FrogBox Games. Claude Code sessions in our repositories report what they're doing (idle, working, waiting for input, interrupted, ended), what is running (build, check, test), and verified results, to **GitHub Issues in this repository**. There's no server, database or other service.
 
-Infrastructure version: see [`VERSION`](VERSION) (currently `0.2.3`, protocol v2).
+Infrastructure version: see [`VERSION`](VERSION) (currently `0.2.4`, protocol v2).
 
 | | |
 |---|---|

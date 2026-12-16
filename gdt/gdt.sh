@@ -6,6 +6,8 @@
 #   bash .claude/gdt/gdt.sh run --kind build|check|test [--dry-run] [--session ID] -- <cmd> [args...]
 #   bash .claude/gdt/gdt.sh result --kind K --result succeeded|failed|not_run [--dry-run] [--session ID]
 #   bash .claude/gdt/gdt.sh commission completed [--ref M002] [--session ID]
+#   bash .claude/gdt/gdt.sh headline "M008 - Title" [--session ID]   (encrypted for the Dev Center; never published in plaintext)
+#   bash .claude/gdt/gdt.sh headline --clear [--session ID]
 #   bash .claude/gdt/gdt.sh reconcile        (rebuild the project record from the whole event history)
 #   bash .claude/gdt/gdt.sh show | version
 #
@@ -19,7 +21,7 @@ case "$(uname -s 2>/dev/null)" in
     exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$ps1" "$@" ;;
 esac
 
-GDT_VERSION=0.2.3
+GDT_VERSION=0.2.4
 S_SESSION=frogbox.gdt.session/2
 S_EVENT=frogbox.gdt.event/2
 S_PROJECT=frogbox.gdt.project/2
@@ -87,9 +89,9 @@ unlock() { rmdir "$1" 2>/dev/null; }
 # Keep pub/core in sync with schema/session.v2.schema.json.
 JQDEFS='
 def op: if .operation then {kind:.operation.kind, dry_run:.operation.dry_run, started_at:.operation.started_at} else null end;
-def core: {project_id, project, machine, session_id, activity, operation:op, last_result, completed_at, started_at, ended_at, gdt_commit};
+def core: {project_id, project, machine, session_id, activity, operation:op, last_result, completed_at, headline, started_at, ended_at, gdt_commit};
 def pub: {schema:$s_session, gdt_version:$ver, gdt_commit, project_id, project, machine, session_id, activity,
-  operation:op, last_result, completed_at, started_at, updated_at, last_heartbeat, ended_at, seq};
+  operation:op, last_result, completed_at, headline, started_at, updated_at, last_heartbeat, ended_at, seq};
 def act($a): .activity=$a;
 def emit($e): .emit += [$e];
 def result_event($k; $r; $st; $code): emit({type:"result", result:{kind:$k, result:$r, started_at:$st, finished_at:$now, exit_code:$code}});
@@ -124,7 +126,7 @@ update_state() {
   lock "$f.lock" 30; locked=$?
   if [ -s "$f" ]; then cur=$(cat "$f"); else new=true
     cur=$(jq -n --arg sid "$sid" --arg now "$(now)" '{session_id:$sid, activity:"idle", operation:null, last_result:null,
-      completed_at:null, started_at:$now, updated_at:$now, last_heartbeat:$now, ended_at:null, seq:0,
+      completed_at:null, headline:null, started_at:$now, updated_at:$now, last_heartbeat:$now, ended_at:null, seq:0,
       last_activity:$now, hb_token:null, hb_pid:null}'); fi
   alive "$(jq -r '.operation.pid // empty' <<<"$cur")" || opdead=true
   jqargs
@@ -437,6 +439,71 @@ record_result() { # sid kind result started exit_code
   fi
 }
 
+# ---------------------------------------------------------------- commission headline (encrypted for the Dev Center)
+# The plaintext lives only in this process: it is never logged, stored, queued or published. Only RSA-OAEP
+# ciphertext for the Dev Center key is published (headline{kid, ct}). Headlines are never history events.
+KEY_URL=${GDT_KEY_URL:-https://frogbox.games/api/gdt/key}   # override for testing (file:// works)
+KEYF="$SDIR/headline-key.json"
+KEY_OK='try ((.schema=="frogbox.gdt.key/1") and (.alg=="RSA-OAEP-SHA1") and (.kid|test("\\A[A-Za-z0-9-]{1,24}\\z"))
+  and (.n|test("\\A[A-Za-z0-9_-]{342,1366}\\z")) and (.e|test("\\A[A-Za-z0-9_-]{1,12}\\z")) and (.pem|test("-----BEGIN PUBLIC KEY-----"))) catch false'
+# whitespace -> space, control characters removed, spaces collapsed, trimmed, at most 100 code points (same rules in gdt.ps1)
+HL_CLEAN='explode | map(if (. >= 9 and . <= 13) or . == 32 or . == 133 or . == 160 or . == 5760 or (. >= 8192 and . <= 8202)
+    or . == 8232 or . == 8233 or . == 8239 or . == 8287 or . == 12288 then 32 else . end)
+  | map(select(. >= 32 and (. < 127 or . > 159))) | implode | gsub(" +"; " ") | sub("^ "; "") | sub(" $"; "") | .[0:100] | sub(" $"; "")'
+b64u_hex() { # base64url -> uppercase hex without leading zeros
+  local s; s=$(printf '%s' "$1" | tr '_-' '/+')
+  case $(( ${#s} % 4 )) in 2) s="$s==" ;; 3) s="$s=" ;; 1) return 1 ;; esac
+  printf '%s' "$s" | base64 -d 2>/dev/null | od -An -v -tx1 | tr -d ' \n' | tr 'a-f' 'A-F' | sed 's/^0*//'; }
+headline_key() { # -> KEYJSON: the Dev Center public key (cache < 24 h, else fetch, else stale cache); HL_WHY on failure
+  local t age=-1 tmp="$SDIR/key.$$.json" pem="$SDIR/key.$$.pem" m n
+  KEYJSON=""; HL_WHY=""
+  if [ -s "$KEYF" ] && jq -e ".key | $KEY_OK" "$KEYF" >/dev/null 2>&1; then
+    t=$(date -u -d "$(jq -r '.fetched_at // empty' "$KEYF")" +%s 2>/dev/null) && age=$(( $(date +%s) - t ))
+    if [ "$age" -ge 0 ] && [ "$age" -lt 86400 ]; then KEYJSON=$(jq -c .key "$KEYF"); return 0; fi
+  fi
+  if curl -sSf --max-time 10 --max-filesize 65536 -o "$tmp" "$KEY_URL" 2>/dev/null; then
+    if jq -e "$KEY_OK" "$tmp" >/dev/null 2>&1 && jq -r .pem "$tmp" >"$pem" \
+       && m=$(openssl rsa -pubin -in "$pem" -noout -modulus 2>/dev/null) && n=$(b64u_hex "$(jq -r .n "$tmp")") \
+       && [ -n "$n" ] && [ "$(printf '%s' "${m#Modulus=}" | sed 's/^0*//')" = "$n" ]; then
+      jq -c --arg t "$(now)" '{fetched_at:$t, key:{schema, kid, alg, n, e, pem}}' "$tmp" >"$KEYF.$$.tmp" && mv -f "$KEYF.$$.tmp" "$KEYF"
+      KEYJSON=$(jq -c '{schema, kid, alg, n, e, pem}' "$tmp"); rm -f "$tmp" "$pem"; return 0
+    fi
+    log "headline key: invalid key document (schema, alg, kid or key mismatch)"
+  else log "headline key: fetch failed"; fi
+  rm -f "$tmp" "$pem"
+  if [ -s "$KEYF" ] && jq -e ".key | $KEY_OK" "$KEYF" >/dev/null 2>&1; then
+    KEYJSON=$(jq -c .key "$KEYF"); log "headline key: using the cached key $(jq -r .kid <<<"$KEYJSON")"; return 0
+  fi
+  HL_WHY="no encryption key available"; return 1
+}
+headline_cmd() { # args: "<text>" | --clear, [--session ID]. Always exits 0; never prints the text.
+  local clear=false words=() hl kid ct pem max sid
+  while [ $# -gt 0 ]; do case "$1" in
+    --session) SID_ARG=${2:-}; shift; [ $# -gt 0 ] && shift ;;
+    --clear) clear=true; shift ;;
+    --) shift; words+=("$@"); break ;;
+    *) words+=("$1"); shift ;; esac; done
+  hl=$(printf '%s' "${words[*]}" | jq -Rsj "$HL_CLEAN" 2>/dev/null)
+  if { $clear && [ ${#words[@]} -gt 0 ]; } || { ! $clear && [ -z "$hl" ]; }; then
+    echo 'gdt: usage: headline "<commission id> - <title>" [--session ID] | headline --clear [--session ID]'; return 0; fi
+  sid=$(resolve_sid); { [ -n "$sid" ] && has_state "$sid"; } || { echo "gdt: no known session (GDT_SESSION_ID or --session); headline not reported"; log "headline: no session identity"; return 0; }
+  if $clear; then
+    update_state "$sid" '.last_activity=$now | .headline=null'
+    after_change "$sid"; echo "gdt: headline cleared"; return 0
+  fi
+  command -v openssl >/dev/null 2>&1 || { echo "gdt: headline not reported: openssl missing"; log "headline: openssl missing; not reported"; return 0; }
+  headline_key || { echo "gdt: headline not reported: $HL_WHY"; log "headline: $HL_WHY; not reported"; return 0; }
+  kid=$(jq -r .kid <<<"$KEYJSON")
+  max=$(( $(jq -r '.n|length' <<<"$KEYJSON") * 3 / 4 - 42 ))   # RSA-OAEP-SHA1 limit: modulus bytes - 42
+  hl=$(printf '%s' "$hl" | jq -Rsj --argjson max "$max" 'until(utf8bytelength <= $max; .[0:length-1]) | sub(" $"; "")')
+  pem="$SDIR/key.$$.pem"; jq -r .pem <<<"$KEYJSON" >"$pem"
+  ct=$(printf '%s' "$hl" | openssl pkeyutl -encrypt -pubin -inkey "$pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha1 2>/dev/null | base64 | tr -d '\n')
+  rm -f "$pem"; hl=""
+  [[ "$ct" =~ ^[A-Za-z0-9+/]{40,1400}={0,2}$ ]] || { echo "gdt: headline not reported: encryption failed"; log "headline: encryption failed; not reported"; return 0; }
+  update_state "$sid" '.last_activity=$now | .headline={kid:$kid, ct:$ct}' --arg kid "$kid" --arg ct "$ct"
+  after_change "$sid"; echo "gdt: headline set (encrypted, key $kid)"
+}
+
 KIND=build; RESULT=""; DRY=false; REF=""
 parse_opts() { # sets globals; leaves the wrapped command in ARGV
   ARGV=()
@@ -483,6 +550,7 @@ case "$cmd" in
     sid=$(resolve_sid); { [ -n "$sid" ] && has_state "$sid"; } || { echo "gdt: no known session (GDT_SESSION_ID or --session); not recorded"; log "commission: no session identity"; exit 0; }
     update_state "$sid" '.last_activity=$now | .completed_at=$now | emit({type:"commission_completed", ref:(if $ref=="" then null else $ref end)})' --arg ref "$REF"
     after_change "$sid"; echo "gdt: commission completed" ;;
+  headline) headline_cmd "$@" ;;
   show)
     parse_opts "$@"; sid=$(resolve_sid)
     echo "gdt $GDT_VERSION, project $PROJECT_ID, machine $MACHINE, commit ${COMMIT:-unknown}"
@@ -496,6 +564,6 @@ case "$cmd" in
        && merge_project "$PISSUE" "" full; then echo "gdt: project record reconciled from history"
     else echo "gdt: tracker not reachable; nothing changed"; fi; rm -f "$RESP" ;;
   version) echo "$GDT_VERSION" ;;
-  *) echo "FrogBox GDT $GDT_VERSION. Commands: hook <Event> | run --kind K [--dry-run] -- <cmd> | build|check|test -- <cmd> | result --kind K --result R | commission completed [--ref M002] | reconcile | show | version" ;;
+  *) echo "FrogBox GDT $GDT_VERSION. Commands: hook <Event> | run --kind K [--dry-run] -- <cmd> | build|check|test -- <cmd> | result --kind K --result R | commission completed [--ref M002] | headline <text> | headline --clear | reconcile | show | version" ;;
 esac
 exit 0

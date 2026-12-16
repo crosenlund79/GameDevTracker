@@ -12,7 +12,7 @@ trap 'kill $MOCK 2>/dev/null; pkill -f "$TMP" 2>/dev/null; rm -rf "$TMP"' EXIT
 export NO_PROXY="127.0.0.1,${NO_PROXY:-}" no_proxy="127.0.0.1,${no_proxy:-}"
 export GDT_API_URL="http://127.0.0.1:$PORT" GDT_HTTP_TIMEOUT=2 GDT_HEARTBEAT_SECONDS=2
 export FROGBOX_TRACKER_TOKEN=offline-dummy FROGBOX_MACHINE="Shadow PC" XDG_STATE_HOME="$TMP/state" LOCALAPPDATA="$TMP/state"
-unset GDT_SESSION_ID CLAUDE_ENV_FILE GDT_DISABLE GDT_PUBLISH
+unset GDT_SESSION_ID CLAUDE_ENV_FILE GDT_DISABLE GDT_PUBLISH GDT_KEY_URL
 mkdir -p "$TMP/repo/.claude/gdt"; cp "$ROOT/gdt/gdt.sh" "$ROOT/gdt/gdt.ps1" "$TMP/repo/.claude/gdt/"
 CFG="$TMP/repo/.claude/gdt/config.json"
 echo '{"enabled":true,"project_id":"p-offline01","public_name":"Offline Test","tracker_repo":"crosenlund79/GameDevTracker","test":true}' >"$CFG"
@@ -199,6 +199,56 @@ fi
 echo "-- first sight outside SessionStart (the session that ran the installer)"
 hook F Stop; settle; hook F UserPromptSubmit; settle
 ok "first sight emits one session_started (first_seen)" "$(events | jq -r '[.[]|select(.type=="session_started" and .session_id=="F")|.source]|join(",")')" first_seen
+
+echo "-- commission headline (encrypted for the Dev Center; never plaintext)"
+K="$TMP/key"; mkdir -p "$K"
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$K/priv.pem" 2>/dev/null && openssl pkey -in "$K/priv.pem" -pubout -out "$K/pub.pem"
+python3 - "$K" <<'EOF'
+import base64, json, re, subprocess, sys
+d = sys.argv[1]
+txt = subprocess.run(["openssl", "rsa", "-pubin", "-in", f"{d}/pub.pem", "-noout", "-text", "-modulus"], capture_output=True, text=True).stdout
+n = int(re.search(r"^Modulus=([0-9A-F]+)$", txt, re.M).group(1), 16)
+e = int(re.search(r"^Exponent: (\d+)", txt, re.M).group(1))
+b64u = lambda i: base64.urlsafe_b64encode(i.to_bytes((i.bit_length() + 7) // 8, "big")).rstrip(b"=").decode()
+key = {"schema": "frogbox.gdt.key/1", "kid": "test-k1", "alg": "RSA-OAEP-SHA1", "n": b64u(n), "e": b64u(e), "pem": open(f"{d}/pub.pem").read()}
+json.dump(key, open(f"{d}/key.json", "w"))
+json.dump(dict(key, alg="RSA-OAEP-256"), open(f"{d}/bad.json", "w"))
+EOF
+dec() { rec H .headline.ct | base64 -d | openssl pkeyutl -decrypt -inkey "$K/priv.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha1 2>/dev/null; }
+HLC() { "${G[@]}" headline "$@"; echo "rc=$?"; }
+export GDT_SESSION_ID=H
+hook H SessionStart '{source:"startup"}'; settle; NE=$(events | jq length); SEQ=$(rec H .seq)
+OUT=$(GDT_KEY_URL="file://$K/missing.json" HLC "M008 - Gunships and aerial combat"); settle
+ok "no key: not reported, exit 0" "$OUT" "$(printf 'gdt: headline not reported: no encryption key available\nrc=0')"
+ok "no key: record unchanged" "$(rec H .headline)/$(rec H .seq)" "null/$SEQ"
+OUT=$(GDT_KEY_URL="file://$K/bad.json" HLC "M008 - Gunships and aerial combat"); settle
+ok "wrong key algorithm rejected" "$OUT/$(rec H .headline)" "$(printf 'gdt: headline not reported: no encryption key available\nrc=0')/null"
+export GDT_KEY_URL="file://$K/key.json"
+OUT=$(HLC "M008 - Gunships and aerial combat"); settle
+ok "headline set" "$OUT" "$(printf 'gdt: headline set (encrypted, key test-k1)\nrc=0')"
+ok "published kid, seq bumped" "$(rec H .headline.kid)/$([ "$(rec H .seq)" -gt "$SEQ" ] && echo bumped)" test-k1/bumped
+ok "ciphertext decrypts to the headline" "$(dec)" "M008 - Gunships and aerial combat"
+ok "key cached locally" "$(jq -r '.key.kid + " " + (.fetched_at|type)' "$SD/headline-key.json")" "test-k1 string"
+NA=$(printf '  M009 \342\200\224 Fl\303\274gel\tund \n  Drachen \360\237\220\211  ')
+"${G[@]}" headline "$NA" >/dev/null; settle
+ok "non-ASCII headline round-trips (cleaned)" "$(dec)" "$(printf 'M009 \342\200\224 Fl\303\274gel und Drachen \360\237\220\211')"
+LONG="M010 - $(printf 'x%.0s' $(seq 120))"
+"${G[@]}" headline "$LONG" >/dev/null; settle
+ok "over-long headline truncated to 100 characters" "$(dec)" "${LONG:0:100}"
+"${G[@]}" headline "$(printf '\342\200\224%.0s' $(seq 100))" >/dev/null; settle
+ok "multi-byte headline cut to what the key can encrypt (71 x 3 bytes)" "$(dec | wc -c | tr -d ' ')" 213
+ok "blank headline is a usage error, exit 0" "$(HLC " 	 " | tr '\n' ' ')" 'gdt: usage: headline "<commission id> - <title>" [--session ID] | headline --clear [--session ID] rc=0 '
+ok "no session: not reported" "$(GDT_SESSION_ID= HLC "M008 - Gunships and aerial combat" | head -1)" "gdt: no known session (GDT_SESSION_ID or --session); headline not reported"
+OUT=$(HLC --clear); settle
+ok "headline cleared" "$OUT/$(rec H .headline)" "$(printf 'gdt: headline cleared\nrc=0')/null"
+jq '.fetched_at="2020-01-01T00:00:00Z"' "$SD/headline-key.json" >"$TMP/k.tmp" && mv "$TMP/k.tmp" "$SD/headline-key.json"
+OUT=$(GDT_KEY_URL="file://$K/missing.json" "${G[@]}" headline --session H "M008 - Gunships and aerial combat"); settle
+ok "stale cached key used when the key URL fails" "$OUT/$(dec)" "gdt: headline set (encrypted, key test-k1)/M008 - Gunships and aerial combat"
+ok "disabled: nothing reported" "$(GDT_DISABLE=1 "${G[@]}" headline --clear; settle; rec H .headline.kid)" test-k1
+ok "headlines create no history events" "$(events | jq length)" "$NE"
+ok "plaintext nowhere in the tracker" "$(db | jq -r tostring | grep -cE 'Gunships|Drachen|xxxxxxxxxx')" 0
+ok "plaintext nowhere in local state or log" "$(grep -rlE 'Gunships|Drachen|xxxxxxxxxx' "$SD" | wc -l | tr -d ' ')" 0
+hook H SessionEnd '{reason:"other"}'; settle; unset GDT_SESSION_ID GDT_KEY_URL
 
 echo "-- schema check"
 if python3 -c 'import jsonschema' 2>/dev/null; then

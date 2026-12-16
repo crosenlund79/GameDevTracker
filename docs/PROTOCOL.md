@@ -34,6 +34,7 @@ Independent fields:
 - `operation`: `{kind, dry_run, started_at}` while `gdt run` is running, otherwise null.
 - `last_result`: `{kind, result, finished_at}`, this session's latest result of any outcome.
 - `completed_at`: the last explicit commission completion (`gdt commission completed`). Claude finishing a reply never sets it.
+- `headline` (optional, GDT 0.2.4+; older reporters omit it): `{kid, ct}` or null. The current commission headline (`gdt headline "M008 - Title"`: commission id and title only), **encrypted** for the FrogBox Dev Center: `ct` is standard base64 RSA-OAEP (SHA-1) ciphertext of the UTF-8 text, made with the Dev Center public key `kid`. Only the Dev Center, which holds the private key, can read it; everyone else sees only that a headline exists. It persists for the session until replaced or cleared (`gdt headline --clear`). Setting it bumps `seq` like any other change, but it is never a history event.
 - `gdt_version` and `gdt_commit`: the reporter version, and the source commit it was installed from.
 - `seq`: monotonic per session. Ignore a record whose `seq` is lower than one already seen.
 
@@ -91,11 +92,11 @@ Unauthenticated reads are limited to 60 requests per hour per IP. The dashboard 
 
 ## Published fields (exhaustive)
 
-- **Session:** `schema, gdt_version, gdt_commit, project_id, project, machine, session_id, activity, operation{kind, dry_run, started_at}, last_result{kind, result, finished_at}, completed_at, started_at, updated_at, last_heartbeat, ended_at, seq`.
+- **Session:** `schema, gdt_version, gdt_commit, project_id, project, machine, session_id, activity, operation{kind, dry_run, started_at}, last_result{kind, result, finished_at}, completed_at, headline{kid, ct}, started_at, updated_at, last_heartbeat, ended_at, seq`. `headline` is encrypted: plaintext headlines are never published.
 - **Project:** `schema, project_id, project, lifecycle, latest_results{build|check|test: {result, finished_at, session_id, machine, event_id}}, updated_at, gdt_version`.
 - **Event:** as listed above.
 
-Nothing else is ever published: no prompts, logs, source, paths, repository names or URLs, branch names, commission titles or credentials. `project` and `machine` are filtered to safe characters.
+Nothing else is ever published: no prompts, logs, source, paths, repository names or URLs, branch names, plaintext commission titles or credentials. `project` and `machine` are filtered to safe characters.
 
 ## Writer internals (informative)
 
@@ -103,5 +104,6 @@ Nothing else is ever published: no prompts, logs, source, paths, repository name
 - Hooks write local state and queue events under a short lock, then spawn a detached `flush`. One publisher runs per machine.
 - Uncertain writes (timeout, reset, 5xx) are re-checked before they're retried. Issues are never created without a successful lookup first; lookups page through up to 1000 issues.
 - After posting an event, the writer reconciles the project record. It reads the record, then the history comments since the earlier of the record's `updated_at` and the issue's server `updated_at`, minus 10 minutes, paging 100 at a time. For each kind independently, it keeps the newest of the cached entry, those events and its own event. It writes only if something changed, then waits 1 to 3 s and reconciles again, up to 3 times, so a concurrent writer's stale write is repaired. Heartbeats never touch the project record or history. `gdt reconcile` rebuilds the record from the whole history.
-- Everything is logged to the local `gdt.log`, which never contains the token. Every hook exits 0.
-- Test-only environment overrides: `GDT_API_URL`, `GDT_HTTP_TIMEOUT`, `GDT_HEARTBEAT_SECONDS`. Diagnostic: `GDT_PUBLISH=dry-run` writes would-be requests to `publish-dryrun.log` and sends nothing. Opt-out: `GDT_DISABLE=1`.
+- Everything is logged to the local `gdt.log`, which never contains the token or a headline. Every hook exits 0.
+- **Headline encryption.** The public key comes from `https://frogbox.games/api/gdt/key` as `{"schema":"frogbox.gdt.key/1", "kid", "alg":"RSA-OAEP-SHA1", "n", "e", "pem"}` (`n`/`e` base64url, `pem` SPKI); anything else is rejected, and `gdt.sh` also checks that `pem` and `n` are the same key. It is cached as `headline-key.json` in the local state folder and used for 24 h; then it is fetched again (10 s timeout), and the stale cache is used if that fails. Without a key the headline is not reported; the endpoint answers 503 until the Dev Center has created its key (the owner's signed-in browser creates it once, automatically). The text is cleaned (whitespace collapsed, control characters removed, at most 100 code points, and at most modulus bytes - 42 UTF-8 bytes) and encrypted in memory: `openssl pkeyutl` (OAEP, SHA-1) in `gdt.sh`, .NET `RSA` with `OaepSHA1` in `gdt.ps1`. The plaintext is never logged, stored locally, queued or published. Readers decrypt with the private key for `kid`; the Dev Center should keep retired keys long enough for cached public keys (24 h) to expire.
+- Test-only environment overrides: `GDT_API_URL`, `GDT_HTTP_TIMEOUT`, `GDT_HEARTBEAT_SECONDS`, `GDT_KEY_URL` (headline key; `file://` allowed). Diagnostic: `GDT_PUBLISH=dry-run` writes would-be requests to `publish-dryrun.log` and sends nothing. Opt-out: `GDT_DISABLE=1`.

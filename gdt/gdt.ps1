@@ -11,6 +11,8 @@
     build|check|test [--dry-run] -- <cmd> [args]   aliases of run --kind <x>
     result --kind K --result succeeded|failed|not_run [--dry-run] [--session ID]
     commission completed [--ref M002] [--session ID]
+    headline "M008 - Title" [--session ID]        commission headline, encrypted for the Dev Center (never plaintext)
+    headline --clear [--session ID]
     reconcile                                      rebuild the project record from the whole event history
     show | version
     flush | heartbeat <sid> <tok>                  (internal)
@@ -24,7 +26,7 @@ if ($args.Count -gt 0) { $Command = [string]$args[0]; $Rest = @($args | Select-O
 
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 6) { Remove-TypeData -TypeName System.Array -ErrorAction SilentlyContinue }
-$GDT_VERSION = '0.2.3'
+$GDT_VERSION = '0.2.4'
 $S_SESSION = 'frogbox.gdt.session/2'
 $S_EVENT = 'frogbox.gdt.event/2'
 $S_PROJECT = 'frogbox.gdt.project/2'
@@ -157,7 +159,7 @@ function OpPublic($s) {
 function Core($s) {
   return ToJson ([ordered]@{ project_id = $s.project_id; project = $s.project; machine = $s.machine; session_id = $s.session_id
     activity = $s.activity; operation = (OpPublic $s); last_result = $s.last_result; completed_at = $s.completed_at
-    started_at = $s.started_at; ended_at = $s.ended_at; gdt_commit = $s.gdt_commit })
+    headline = $s.headline; started_at = $s.started_at; ended_at = $s.ended_at; gdt_commit = $s.gdt_commit })
 }
 function PublicRecord($s) {
   # The ONLY session fields ever published. Keep in sync with schema/session.v2.schema.json.
@@ -165,7 +167,7 @@ function PublicRecord($s) {
     schema = $S_SESSION; gdt_version = $GDT_VERSION; gdt_commit = $s.gdt_commit
     project_id = $s.project_id; project = $s.project; machine = $s.machine; session_id = $s.session_id
     activity = $s.activity; operation = (OpPublic $s); last_result = $s.last_result; completed_at = $s.completed_at
-    started_at = $s.started_at; updated_at = $s.updated_at; last_heartbeat = $s.last_heartbeat; ended_at = $s.ended_at
+    headline = $s.headline; started_at = $s.started_at; updated_at = $s.updated_at; last_heartbeat = $s.last_heartbeat; ended_at = $s.ended_at
     seq = [int]$s.seq
   }
 }
@@ -201,7 +203,7 @@ function UpdateState([string]$__sid, [scriptblock]$__mut) {
     $__new = $false; $__t = NowUtc
     if (-not $__s) {
       $__new = $true
-      $__s = [ordered]@{ session_id = $__sid; activity = 'idle'; operation = $null; last_result = $null; completed_at = $null
+      $__s = [ordered]@{ session_id = $__sid; activity = 'idle'; operation = $null; last_result = $null; completed_at = $null; headline = $null
         started_at = $__t; updated_at = $__t; last_heartbeat = $__t; ended_at = $null; seq = 0; last_activity = $__t; hb_token = $null; hb_pid = $null }
     }
     $__old = ToJson $__s
@@ -614,6 +616,144 @@ function RecordResult([string]$sid, [string]$kind, [string]$res, $started, $code
   }
 }
 
+# ---------------------------------------------------------------- commission headline (encrypted for the Dev Center)
+# The plaintext lives only in this process: it is never logged, stored, queued or published. Only RSA-OAEP
+# ciphertext for the Dev Center key is published (headline{kid, ct}). Headlines are never history events.
+
+$KEY_URL = 'https://frogbox.games/api/gdt/key'; if ($env:GDT_KEY_URL) { $KEY_URL = $env:GDT_KEY_URL }  # override for testing (file:// works)
+
+function B64UrlBytes([string]$s) {
+  # base64url -> bytes without leading zero bytes, or $null
+  if ($s -cnotmatch '\A[A-Za-z0-9_\-]+\z') { return $null }
+  $t = $s.Replace('-', '+').Replace('_', '/')
+  $r = $t.Length % 4
+  if ($r -eq 1) { return $null }
+  if ($r -eq 2) { $t += '==' } elseif ($r -eq 3) { $t += '=' }
+  try { $b = [Convert]::FromBase64String($t) } catch { return $null }
+  $i = 0; while ($i -lt ($b.Length - 1) -and $b[$i] -eq 0) { $i++ }
+  if ($i -gt 0) { $c = New-Object byte[] ($b.Length - $i); [Array]::Copy($b, $i, $c, 0, $c.Length); $b = $c }
+  return , $b
+}
+function KeyOk($k) {
+  # A valid Dev Center key document (frogbox.gdt.key/1, RSA-OAEP-SHA1, 2048 to 8192-bit modulus).
+  if (-not ($k -is [Collections.IDictionary])) { return $false }
+  foreach ($f in @('schema', 'kid', 'alg', 'n', 'e', 'pem')) { if (-not ($k[$f] -is [string])) { return $false } }
+  if ($k['schema'] -cne 'frogbox.gdt.key/1' -or $k['alg'] -cne 'RSA-OAEP-SHA1' -or $k['kid'] -cnotmatch '\A[A-Za-z0-9-]{1,24}\z') { return $false }
+  if ($k['n'] -cnotmatch '\A[A-Za-z0-9_\-]{342,1366}\z' -or $k['e'] -cnotmatch '\A[A-Za-z0-9_\-]{1,12}\z' -or -not $k['pem'].Contains('-----BEGIN PUBLIC KEY-----')) { return $false }
+  $m = B64UrlBytes $k['n']
+  return ($null -ne $m -and $m.Length -ge 256 -and $m.Length -le 1024 -and $null -ne (B64UrlBytes $k['e']))
+}
+function FetchKeyText([string]$url) {
+  $u = [Uri]$url
+  if ($u.IsFile) { return [IO.File]::ReadAllText($u.LocalPath) }
+  try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
+  $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 10 -UserAgent "frogbox-gdt/$GDT_VERSION"
+  $c = $r.Content
+  if ($c -is [byte[]]) { $c = $Utf8.GetString($c) }
+  return [string]$c
+}
+function HeadlineKey {
+  # The Dev Center public key: the cache if younger than 24 h, else a fresh fetch, else the stale cache; $null if none.
+  $kf = Join-Path $SDIR 'headline-key.json'
+  $cached = $null
+  $c = ReadJsonFile $kf
+  if ($c -and (KeyOk $c['key'])) {
+    $cached = $c['key']; $age = -1
+    try { $age = ([DateTime]::UtcNow - (ParseUtc ([string]$c['fetched_at']))).TotalSeconds } catch {}
+    if ($age -ge 0 -and $age -lt 86400) { return $cached }
+  }
+  try {
+    $txt = FetchKeyText $KEY_URL
+    if ($txt.Length -gt 65536) { throw 'key document too large' }
+    $k = ToHash ($txt | ConvertFrom-Json)
+    if (KeyOk $k) {
+      $key = [ordered]@{ schema = $k['schema']; kid = $k['kid']; alg = $k['alg']; n = $k['n']; e = $k['e']; pem = $k['pem'] }
+      WriteJsonFile $kf ([ordered]@{ fetched_at = (NowUtc); key = $key })
+      return $key
+    }
+    Log 'headline key: invalid key document (schema, alg, kid or key)'
+  } catch { Log 'headline key: fetch failed' }
+  if ($cached) { Log "headline key: using the cached key $($cached['kid'])"; return $cached }
+  return $null
+}
+function IsHlSpace([int]$c) {
+  return (($c -ge 9 -and $c -le 13) -or $c -eq 32 -or $c -eq 133 -or $c -eq 160 -or $c -eq 5760 -or ($c -ge 8192 -and $c -le 8202) -or
+    $c -eq 8232 -or $c -eq 8233 -or $c -eq 8239 -or $c -eq 8287 -or $c -eq 12288)
+}
+function CpTrimEnd($cps) { while ($cps.Count -gt 0 -and $cps[$cps.Count - 1] -eq 32) { $cps.RemoveAt($cps.Count - 1) } }
+function CpString($cps) { $sb = New-Object Text.StringBuilder; foreach ($cp in $cps) { [void]$sb.Append([char]::ConvertFromUtf32($cp)) }; return $sb.ToString() }
+function CleanHeadline([string]$s) {
+  # Same rules as gdt.sh: whitespace -> space, control characters removed, spaces collapsed, trimmed,
+  # at most 100 code points. Returns the code points.
+  $cps = New-Object 'Collections.Generic.List[int]'
+  if (-not $s) { return , $cps }
+  $i = 0
+  while ($i -lt $s.Length) {
+    $ch = $s[$i]; $cp = [int]$ch; $i++
+    if ([char]::IsHighSurrogate($ch) -and $i -lt $s.Length -and [char]::IsLowSurrogate($s[$i])) { $cp = [char]::ConvertToUtf32($ch, $s[$i]); $i++ }
+    elseif ([char]::IsSurrogate($ch)) { $cp = 65533 }
+    if (IsHlSpace $cp) { $cp = 32 }
+    if ($cp -lt 32 -or ($cp -ge 127 -and $cp -le 159)) { continue }
+    if ($cp -eq 32 -and ($cps.Count -eq 0 -or $cps[$cps.Count - 1] -eq 32)) { continue }
+    $cps.Add($cp)
+  }
+  CpTrimEnd $cps
+  if ($cps.Count -gt 100) { $cps.RemoveRange(100, $cps.Count - 100) }
+  CpTrimEnd $cps
+  return , $cps
+}
+function EncryptHeadline($key, [byte[]]$data) {
+  # RSA-OAEP with SHA-1 (MGF1-SHA1) -> standard base64. .NET Framework 4.6+ and .NET Core/5+.
+  $p = New-Object Security.Cryptography.RSAParameters
+  $p.Modulus = B64UrlBytes $key['n']
+  $p.Exponent = B64UrlBytes $key['e']
+  $rsa = [Security.Cryptography.RSA]::Create()
+  try {
+    $rsa.ImportParameters($p)
+    $ct = $null
+    try { $ct = $rsa.Encrypt($data, [Security.Cryptography.RSAEncryptionPadding]::OaepSHA1) }
+    catch {
+      if ($rsa -is [Security.Cryptography.RSACryptoServiceProvider]) { $ct = $rsa.Encrypt($data, $true) } else { throw }
+    }
+    return [Convert]::ToBase64String($ct)
+  } finally { try { $rsa.Dispose() } catch {} }
+}
+function HeadlineCommand([string[]]$a) {
+  # headline "<text>" | --clear, [--session ID]. Never prints, logs or stores the text.
+  $clear = $false; $words = New-Object Collections.ArrayList
+  $i = 0
+  while ($i -lt $a.Count) {
+    $w = $a[$i]
+    if ($w -ceq '--session') { if ($i + 1 -lt $a.Count) { $O.session = $a[$i + 1] }; $i += 2; continue }
+    if ($w -ceq '--clear') { $clear = $true; $i++; continue }
+    if ($w -ceq '--') { for ($j = $i + 1; $j -lt $a.Count; $j++) { [void]$words.Add($a[$j]) }; break }
+    [void]$words.Add($w); $i++
+  }
+  $cps = CleanHeadline (@($words) -join ' ')
+  if (($clear -and $words.Count -gt 0) -or (-not $clear -and $cps.Count -eq 0)) {
+    Write-Host 'gdt: usage: headline "<commission id> - <title>" [--session ID] | headline --clear [--session ID]'; return
+  }
+  $sid = ResolveSid
+  if (-not (HasState $sid)) { Write-Host 'gdt: no known session (GDT_SESSION_ID or --session); headline not reported'; Log 'headline: no session identity'; return }
+  if ($clear) {
+    $null = UpdateState $sid { param($x) $x.last_activity = NowUtc; $x.headline = $null }
+    AfterChange $sid; Write-Host 'gdt: headline cleared'; return
+  }
+  $key = HeadlineKey
+  if (-not $key) { Write-Host 'gdt: headline not reported: no encryption key available'; Log 'headline: no encryption key available; not reported'; return }
+  $max = (B64UrlBytes $key['n']).Length - 42   # RSA-OAEP-SHA1 limit: modulus bytes - 42
+  while ($cps.Count -gt 0 -and $Utf8.GetByteCount((CpString $cps)) -gt $max) { $cps.RemoveAt($cps.Count - 1) }
+  CpTrimEnd $cps
+  $ct = ''
+  try { $ct = EncryptHeadline $key ($Utf8.GetBytes((CpString $cps))) } catch { Log "headline: encryption error ($($_.Exception.GetType().Name))" }
+  $cps.Clear()
+  if ($ct -cnotmatch '\A[A-Za-z0-9+/]{40,1400}={0,2}\z') { Write-Host 'gdt: headline not reported: encryption failed'; Log 'headline: encryption failed; not reported'; return }
+  $hl = [ordered]@{ kid = [string]$key['kid']; ct = $ct }
+  $null = UpdateState $sid { param($x) $x.last_activity = NowUtc; $x.headline = $hl }
+  AfterChange $sid
+  Write-Host "gdt: headline set (encrypted, key $($hl.kid))"
+}
+
 $CFG = LoadConfig
 if (-not $CFG) {
   if (@('run', 'build', 'check', 'test') -notcontains $Command) {
@@ -686,6 +826,10 @@ switch ($Command) {
     } catch { Log "commission error: $($_.Exception.Message)" }
     exit 0
   }
+  'headline' {
+    try { HeadlineCommand $Rest } catch { Log "headline error: $($_.Exception.GetType().Name)"; Write-Host 'gdt: headline not reported: internal error' }
+    exit 0
+  }
   'show' {
     ParseOpts $Rest
     $sid = ResolveSid
@@ -710,5 +854,5 @@ switch ($Command) {
     exit 0
   }
   'version' { Write-Host $GDT_VERSION; exit 0 }
-  default { Write-Host "FrogBox GDT $GDT_VERSION. Commands: hook <Event> | run --kind K [--dry-run] -- <cmd> | build|check|test -- <cmd> | result --kind K --result R | commission completed [--ref M002] | reconcile | show | version"; exit 0 }
+  default { Write-Host "FrogBox GDT $GDT_VERSION. Commands: hook <Event> | run --kind K [--dry-run] -- <cmd> | build|check|test -- <cmd> | result --kind K --result R | commission completed [--ref M002] | headline <text> | headline --clear | reconcile | show | version"; exit 0 }
 }

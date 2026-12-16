@@ -1,17 +1,18 @@
 # FrogBox infrastructure: operations handover
 
-Everyday reference since M008 (2026-12-15), when infrastructure development ended and maintenance began. The design is in [DESIGN.md](DESIGN.md), the plan and history in [ROADMAP.md](ROADMAP.md), and evidence in [VERIFICATION.md](VERIFICATION.md).
+Everyday reference since M008 (2026-12-15). M012 (2026-12-16) was the final planned infrastructure milestone; the infrastructure is now in maintenance mode. The design is in [DESIGN.md](DESIGN.md), the plan and history in [ROADMAP.md](ROADMAP.md), and evidence in [VERIFICATION.md](VERIFICATION.md).
 
 ## What runs
 
 | Part | Where | Version |
 |---|---|---|
 | Status dashboard | **https://frogbox.games/dev/** (phone first; installable). `?scope=sandbox` shows only test records. History at `/dev/#history`. | `frogbox.devdash/1` API on the FrogBoxGames Worker |
-| Portfolio administration | `/dev/admin/` (owner only; Cloudflare Access sign-in) | M011 (GitHub synchronisation every 15 min) approved and merged, deployment pending (owner); production runs M010 until then; settings in Cloudflare D1 |
-| Tracker (reporter, hooks, installer) | this repository; records are GitHub Issues here | **GDT 0.2.3**, protocol v2 (tag `gdt-v0.2.3`) |
-| Unity starter pack | `_StarterUnityPack` | **1.2.0** (pins `gdt-v0.2.3`) |
-| Godot starter pack | `_StarterGodotPack` | **1.4.0** (pins `gdt-v0.2.3`) |
+| Portfolio administration | `/dev/admin/` and statistics at `/dev/admin/stats/` (owner only; Cloudflare Access sign-in) | M011 in production (GitHub synchronisation every 15 min); M012 (statistics, headlines, milestones, artwork) on preview until the owner approves; settings in Cloudflare D1 |
+| Tracker (reporter, hooks, installer) | this repository; records are GitHub Issues here | **GDT 0.2.4**, protocol v2 (tag `gdt-v0.2.4`, pushed by the owner: step 1 of the M012 handover; installs need it) |
+| Unity starter pack | `_StarterUnityPack` | **1.2.0** (pins `gdt-v0.2.3`); **1.3.0** (pins `gdt-v0.2.4`) prepared on branch `claude/m012-conventions`, merge and tag: owner |
+| Godot starter pack | `_StarterGodotPack` | **1.4.0** (pins `gdt-v0.2.3`); **1.5.0** (pins `gdt-v0.2.4`) prepared on branch `claude/m012-conventions`, merge and tag: owner |
 | GitHub development convention | [DEVELOPMENT_CONVENTION.md](DEVELOPMENT_CONVENTION.md); in both packs' guidelines | M008 |
+| Dev Center conventions (headline, roadmap, artwork) | [DEVELOPMENT_CONVENTION.md](DEVELOPMENT_CONVENTION.md#dev-center-conventions-m012); tracker `CLAUDE.md` block; both packs | M012 |
 
 Reporting is best-effort everywhere: a hook never blocks or fails development.
 
@@ -43,6 +44,8 @@ Reporting is best-effort everywhere: a hook never blocks or fails development.
   - expand its **timeline** (GitHub, Tracker and Owner events, each labelled; commit history shows activity, not development time) and see its latest **release** and **builds** (release assets are permanent, Actions artifacts temporary).
 - **Synchronisation (M011)**: GitHub is read every 15 minutes in small batches; *Sync now* in the *GitHub sync* panel runs it immediately. The panel shows the last successful sync, failures, repositories waiting to be scanned, commit history coverage and the identity migration. New repositories appear under *Review*. Renames keep their settings (they are keyed by GitHub id). If the panel shows failures repeatedly, check the token (it must be able to read the repositories) and GitHub's limit shown there.
 - **Inventory snapshot**: since M011 only a fallback for repositories the synchronisation can't see. Regenerate it (`scripts/portfolio-inventory.mjs` in FrogBoxGames) only if synchronisation is unavailable.
+- **Statistics (M012)**, `/dev/admin/stats/`: session time, commissions, verified builds, GitHub commits and Actions runs, activity over time, machines, a 12-month calendar and a per-project table, filtered by period, project and machine. *Tracker* figures are measurements from the tracker; *GitHub* figures are repository history. Session time is the recorded span of sessions, not working time; overlapping sessions are counted once in *time with a session open*. Unavailable figures show as —.
+- **Headlines, upcoming milestones, artwork (M012)**: the administration shows each project's current commission headline (decrypted only for you), the next three milestones from the game's `docs/MILESTONES.md`, its icon and a gameplay screenshot. They appear as games adopt the [conventions](DEVELOPMENT_CONVENTION.md#dev-center-conventions-m012) during normal work; nothing needs your upkeep. In a browser where you have opened the administration, the Live page also shows headlines on session rows.
 - **Sign out**: the button next to your e-mail in the administration header.
 - Setup and sign-in: FrogBoxGames `docs/DEV-DASHBOARD.md`.
 
@@ -90,6 +93,8 @@ Then commit and push. The game appears on the dashboard after its first session.
 - **Repair a project's B/C/T:** `bash .claude/gdt/gdt.sh reconcile` rebuilds it from the permanent history.
 - **Release a new tracker:** [RELEASING.md](RELEASING.md). Then bump the packs' pins.
 - **Records:** never edit or comment on `gdt-session` / `gdt-project-record` issues by hand.
+- **Dev Center (website) runbook**: database backup and recovery (D1 export, Time Travel), deployment and rollback, synchronisation failures, renewing the Worker's GitHub token and machine tokens, Access, the headline key, free-plan limits, data integrity and migration recovery. Exact Windows PowerShell commands are in the website repository's `docs/MAINTENANCE.md` (private: it names the Cloudflare resources).
+- **Maintenance mode** (after M012): no further infrastructure development is planned. Problems are fixed through ordinary commissions that keep the existing architecture.
 
 ## Known limitations (by design or accepted)
 
@@ -100,6 +105,8 @@ Then commit and push. The game appears on the dashboard after its first session.
 - Windows PowerShell 5.1 compatibility rests on static rules plus PowerShell 7 runs, and on the owner's real Windows sessions.
 - Project history accumulates as comments on one issue per game. GitHub handles thousands; the History page reads up to 2,000 events per game and says so when there are more.
 - Hiding a game affects only the Dev Center. Its tracker records stay public GitHub issues.
+- Statistics: session time needs a recorded end (sessions killed without one are counted, not timed); build durations need a recorded start; GitHub figures can't be filtered by machine.
+- Headlines need GDT 0.2.4 in the game; sessions before it have none.
 - The administration's GitHub history fills in gradually (a few repositories per run) and covers the main branches; the timeline says how far back it reaches. Scheduled synchronisation runs only on the production version.
 
-The current owner actions and outstanding verification items are listed in [ROADMAP.md § M008](ROADMAP.md#m008-operational-readiness) and, for the Dev Center, [§ M011](ROADMAP.md#m011-the-living-portfolio).
+The current owner actions and outstanding verification items are listed in [ROADMAP.md § M008](ROADMAP.md#m008-operational-readiness) and, for the Dev Center, [§ M012](ROADMAP.md#m012-development-and-project-intelligence-final).

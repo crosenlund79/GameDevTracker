@@ -10,7 +10,7 @@ The milestones and constraints below were set by the owner's master commission (
 
 ## Milestones
 
-Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs continue in parallel) → **M006A** → M004 → M005 → M006 (rest) → M007 → M008 → M009. M009 and M010 were re-scoped together by the owner on 2026-12-16 (history and portfolio administration), followed by M011 (the living portfolio) the same day; maintenance continues alongside them ([OPERATIONS.md](OPERATIONS.md#maintenance)).
+Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs continue in parallel) → **M006A** → M004 → M005 → M006 (rest) → M007 → M008 → M009. M009 and M010 were re-scoped together by the owner on 2026-12-16 (history and portfolio administration), followed by M011 (the living portfolio) the same day, and by **M012 (development and project intelligence), the final planned infrastructure milestone** (owner, 2026-12-16; it absorbs the useful parts of the earlier M012 and M013 ideas, and M013 is removed). After M012 the infrastructure is in **maintenance mode**: no further development is planned ([OPERATIONS.md](OPERATIONS.md#maintenance)).
 
 | # | Milestone | Status |
 |---|---|---|
@@ -20,13 +20,14 @@ Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs c
 | M006A | Live development dashboard (brought forward, 2026-12-15) | **Done; in production** since M007 (2026-12-15): https://frogbox.games/dev/ reads live GameDevTracker data. The owner checked the preview on a phone before the deployment was approved. See [M006A](#m006a-live-development-dashboard) and [VERIFICATION.md §8](VERIFICATION.md#8-m007-operational-rollout). |
 | M004 | Unity and Godot starter pack integration; first real projects | **Implemented; controlled pilot ready** (2026-12-15). Unity pack 1.1.1 and Godot pack 1.3.1 install the pinned `gdt-v0.2.2`. **Web reporting verified** with Pocket Pistons (tracker issues 21 and 22), and its startup procedure is standard in GDT 0.2.2. Pilot projects (owner, 2026-12-15): **The Architects (Unity)**, primary, and **Pocket Pistons (Godot)**, secondary, both with tracker-only integrations. Stronghold and the legacy Godot implementation of The Architects keep their integrations with reporting disabled, outside the initial pilot. Engine runs and the first real sessions are the owner's. See [M004](#m004-first-real-project-integration). |
 | M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | **Delivered by M010 and M011:** lifecycle, visibility and exclusion (M010); automatic discovery and synchronisation, classification and GitHub history (M011, approved, merged). |
-| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | **History delivered by M009, portfolio by M010, release and build links by M011 (approved, merged).** Statistics are M012. |
+| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | **History delivered by M009, portfolio by M010, release and build links by M011, statistics by M012.** |
 | M007 | Operational rollout: standard web reporting, final starter packs, production dashboard, portfolio rollout plan | **Implemented** (2026-12-15). Both pilots report to the live dashboard: The Architects from the Shadow PC, Pocket Pistons from Claude Code on the web. The owner checked both on a phone. Web startup is standard in GDT 0.2.2 and in Unity pack 1.1.2 and Godot pack 1.3.2. The dashboard is in production. The portfolio is inventoried, and a rollout plan is drafted privately and **awaiting the owner's approval**; no further game is retrofitted until then. Tags: owner. See [M007](#m007-operational-rollout). |
 | M008 | Operational readiness (owner, 2026-12-15; replaces "bulk retrofit") | **Done** (2026-12-16). GDT 0.2.3, Unity pack 1.2.0, Godot pack 1.4.0, mandatory GitHub convention, dashboard B/C/T legend, reliability review of the reporting games, updated private inventory, adoption prompt, [operations handover](OPERATIONS.md). Games adopt one at a time when development resumes; there is no bulk retrofit. Owner actions below. See [M008](#m008-operational-readiness). |
 | M009 | Expandable activity history (owner, 2026-12-16; replaces the "maintenance" slot, maintenance continues) | **Approved by the owner (2026-12-16), merged to the website's `main`, in production.** See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
 | M010 | Private portfolio administration in the FrogBox Dev Center (owner, 2026-12-16) | **Approved by the owner (2026-12-16) after signing in with Cloudflare Access; merged to the website's `main`, in production behind Access.** Deploying the build with the refreshed inventory is an owner action. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
-| M011 | The living portfolio: automatic GitHub synchronisation, stable identities, classification, GitHub history and project timeline, releases and builds, sign-out (owner, 2026-12-16) | **Approved by the owner (2026-12-16) after reviewing the preview; merged to the website's `main`.** Deploying that version and applying the 15-minute schedule are owner actions. See [M011](#m011-the-living-portfolio). |
-| M012 | Statistics (activity trends, development time per project and machine, commissions, build reliability, project age, portfolio comparisons) | **Not started.** The data is prepared by M011 ([DESIGN.md §13](DESIGN.md#13-dev-center-website)). |
+| M011 | The living portfolio: automatic GitHub synchronisation, stable identities, classification, GitHub history and project timeline, releases and builds, sign-out (owner, 2026-12-16) | **Done; in production** (owner, 2026-12-16: fully accepted and operational, including the 15-minute synchronisation, private repository access and persistent settings). See [M011](#m011-the-living-portfolio). |
+| M012 | Development and project intelligence: statistics, commission headlines, upcoming milestones, project artwork, detection fixes, maintenance runbook (owner, 2026-12-16). **Final planned infrastructure milestone.** | **Implemented; preview awaiting the owner's approval.** GDT 0.2.4, Unity pack 1.3.0, Godot pack 1.5.0 prepared (tags and pack merges: owner). See [M012](#m012-development-and-project-intelligence-final). |
+| Maintenance | No planned development. Fixes only, through ordinary commissions | **Begins after M012** ([OPERATIONS.md](OPERATIONS.md#maintenance)). |
 
 ## M002: architecture hardening (GDT 0.2.0)
 
@@ -241,11 +242,11 @@ Implementation: a website preview branch (Worker, administration page, tests), m
 | Preview build | **Done** (Workers Builds succeeded) |
 | Owner's review and approval | **Done** (owner, 2026-12-16: preview reviewed, new functionality verified) |
 | Merge into the website's `main` | **Done** (earlier `main` fully contained; all suites pass on the merge; `main` build succeeded, version uploaded, not deployed) |
-| Production deployment and 15-minute schedule | **Pending** (owner, actions 1 and 2) |
+| Production deployment and 15-minute schedule | **Done** (owner, 2026-12-16) |
 
-### Owner actions
+### Owner actions (done)
 
-Review and approval are done (owner, 2026-12-16); the merge is done.
+All done (owner, 2026-12-16): review, merge, deployment, schedule and private repository access.
 
 1. **Deploy** the latest `main` version of the website Worker (its builds upload a version without deploying it, as in M008 and M010).
 2. **Apply the 15-minute schedule once**: version uploads don't change Cron Triggers, so run `npx wrangler triggers deploy` from a signed-in checkout of `main`, or add the Cron Trigger `*/15 * * * *` in the Worker's Trigger Events settings. Until then production synchronises only with *Sync now*.
@@ -263,6 +264,43 @@ Exact steps: FrogBoxGames `docs/DEV-DASHBOARD.md`. Access applications, both aut
 - Platforms are known only where an asset's file name names one.
 - A repository deleted from GitHub stays listed as missing with its settings; nothing is deleted.
 - The free plan's CPU limit per run is the tightest constraint; a run stopped by it saves nothing and the next run uses a smaller batch.
+
+## M012: development and project intelligence (final)
+
+Commission (owner, 2026-12-16): the Dev Center observes and supports development without new owner-maintained processes. One compact statistics page; private commission headlines per session; the next planned milestones per project; optional project artwork; fixes for wrong or stale repository detection; lightweight conventions in this repository and both packs; a maintenance runbook. Out of scope: favourites, priorities, intentions, manual tasks or next actions, tags, catalogues, advanced analytics, token estimates, remote launching, automatic commissioning, other project-management systems. Preview first; maintenance mode afterwards.
+
+Architecture: [DESIGN.md §13](DESIGN.md#13-dev-center-website), decisions AD-27 to AD-30. Conventions: [DEVELOPMENT_CONVENTION.md](DEVELOPMENT_CONVENTION.md#dev-center-conventions-m012).
+
+| Item | Status |
+|---|---|
+| **Statistics page** (signed in): recorded session time and time with a session open (overlaps once), commissions, projects worked on, verified builds (success rate, average and median duration), checks and tests, GitHub commits and Actions runs, activity over time, machines, 12-month calendar, per-project table; filters for period (7/30/90 days, all, custom), project and machine; tracker and GitHub sources labelled | **Implemented, verified offline and in the browser** (local) |
+| **Commission headlines**: GDT 0.2.4 `gdt headline` encrypts the headline for the Dev Center (RSA-OAEP) and publishes only ciphertext in the session record; the administration decrypts; shown per project and session, and on the Live page in the owner's browser; older reporters unaffected | **Implemented, verified offline** (both reporters, Worker, browser). Real sessions: after the tag and the production deployment |
+| **Upcoming milestones** from `docs/MILESTONES.md` (`## Current`, `## Planned`), next three per project; omitted where there is none | **Implemented, verified offline.** No game follows the convention yet (adopted during ordinary development) |
+| **Project artwork** (`.frogbox/icon.*`, `.frogbox/gameplay.*`): list icon and expanded screenshot, private endpoint, placeholders | **Implemented, verified offline and in the browser.** No game has artwork yet (no retrofit) |
+| **Detection fixes**: development branch chosen by newest commit (GitHub lists branches by name, which made pack, engine and tracker versions stale and the Godot pack's latest version unknown); empty repositories shown as empty, unreadable ones as scan errors; one forced rescan | **Implemented, verified offline**; real data checked read-only (below) |
+| **Conventions** in [DEVELOPMENT_CONVENTION.md](DEVELOPMENT_CONVENTION.md#dev-center-conventions-m012), the tracker's `CLAUDE.md` block, Unity pack 1.3.0 and Godot pack 1.5.0 | **Implemented.** Pack branches prepared; merge and tags: owner |
+| **Maintenance runbook**: backup and recovery, deployment and rollback, synchronisation failures, credential renewal, free-plan limits, data integrity (website repository, private) | **Implemented** |
+| Preview build, protected by Access | **Done** |
+| Owner's review and approval | **Pending** |
+| Production deployment, tag `gdt-v0.2.4`, pack merges and tags | **Pending** (owner, below) |
+
+**Infrastructure issues investigated** (read-only against GitHub; no game repository changed):
+- A repository the dashboard reported as empty has 65 files on its default branch; a misspelled duplicate and one other repository are genuinely empty (no refs). Empty and uninspectable are now told apart.
+- *Latest Godot pack version unknown* and *stale installation detection*: GitHub's GraphQL API ignores date ordering for branches and lists them by name, so a review branch without a `VERSION` file was read as the pack's development branch, and game repositories were read on the wrong branch. Fixed; the rollout counters follow from it.
+
+### Owner actions
+
+1. **Review the preview** (website repository `docs/DEV-DASHBOARD.md` has the URL) and approve. Opening its administration once creates the headline key.
+2. After approval: a session merges the preview into the website's `main`; **deploy** that version.
+3. **Tags and pack releases**: one PowerShell script (pushes `gdt-v0.2.4`, merges the prepared pack branches into their `main` and tags Unity `v1.3.0` and Godot `v1.5.0`). Given in the M012 handover. The GDT tag can be pushed at any time: without a key, 0.2.4 reports no headline and nothing else changes.
+
+### Known limitations
+
+- Session time is the span between recorded start and end. Sessions without a recorded end (killed terminals, older reporters) are counted but not timed. It is never working time.
+- Build durations exist only where the reporter recorded a start time (`gdt run`).
+- Statistics read every tracker event on demand (up to 2,000 per project); GitHub commit counts cover the synchronised branches and history the panel reports.
+- Headlines need GDT 0.2.4 in the game repository, `openssl` (bash) or .NET (PowerShell), and the production key; older sessions have none. The Live overlay depends on the browser sending the Access sign-in cookie with the request.
+- Upcoming milestones and artwork appear only as games adopt the conventions.
 
 ## Interface requirements for later milestones (agreed now, built later)
 

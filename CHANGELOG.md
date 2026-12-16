@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4 (2026-12-16), encrypted commission headline
+
+- **New command `headline`.** `gdt headline "M008 - Gunships and aerial combat"` sets the session's commission headline; `gdt headline --clear` removes it (`--session ID` as for the other commands). The headline is **never published in plaintext**: the reporter encrypts it with the FrogBox Dev Center public key (RSA-OAEP, SHA-1, 2048-bit) and publishes only `headline: {kid, ct}` in the session record. The Dev Center alone holds the private key. The text is cleaned (whitespace collapsed, control characters removed) and cut to 100 characters (fewer if multi-byte text would not fit one RSA block). It's never logged, stored locally, queued or turned into a history event. A change bumps `seq` and republishes the record. Always exits 0; without a key (or without `openssl` in `gdt.sh`) the headline is simply not reported.
+- The key comes from `https://frogbox.games/api/gdt/key` (`frogbox.gdt.key/1`), is validated, and is cached locally for 24 h, with the stale cache as fallback. `GDT_KEY_URL` overrides the URL for testing (`file://` allowed).
+- Schema: optional `headline` property in `session.v2` (non-breaking; older reporters omit it, `$id` unchanged). PROTOCOL documents the field, the published-fields list and the key endpoint.
+- The managed `CLAUDE.md` block asks Claude to set the headline at the start of every commission (id and title only).
+- Tests: offline cases for set, round-trip decryption, non-ASCII text, truncation, clear, missing key, stale-cache fallback, no plaintext anywhere, and no history event (both reporters).
+
 ## 0.2.3 (2026-12-15), operational readiness (M008)
 
 - **Interrupted commands no longer count as failures.** `gdt run` records `aborted` instead of `failed` when the wrapped command exits with `130`, `137` or `143` (interrupted or killed), or with `0xC000013A` (Ctrl+C) on Windows. Like `not_run` and `dry_run`, `aborted` never changes the project's latest verified results. No schema change: `aborted` already existed; its description now covers this case.

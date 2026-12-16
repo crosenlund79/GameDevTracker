@@ -47,6 +47,7 @@ ok "permissions kept" "$(jq -r '.permissions.deny[0]' "$S")" 'Read(./.env)'
 ok "GDT hooks added for 10 events" "$(jq '[.hooks[][].hooks[] | select(.command|test("gdt/gdt.sh"))] | length' "$S")" 10
 ok "CLAUDE.md own content kept" "$(grep -c 'Own instructions.' "$R/CLAUDE.md")" 1
 ok "CLAUDE.md block added" "$(grep -c '>>> FrogBox GDT' "$R/CLAUDE.md")" 1
+ok "CLAUDE.md block asks for the encrypted headline" "$(grep -c 'gdt.sh headline "M008' "$R/CLAUDE.md")" 1
 ok ".gitattributes LF rule" "$(grep -c 'eol=lf' "$R/.gitattributes")" 1
 ok "config has public_name" "$(jq -r .public_name "$R/.claude/gdt/config.json")" 'Test Game'
 PID1=$(jq -r .project_id "$R/.claude/gdt/config.json")
