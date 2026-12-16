@@ -157,7 +157,7 @@ Production deployment approved by the owner (2026-12-15). FrogBoxGames `main` wa
 
 ## 10. M009 + M010 history and portfolio administration
 
-Implementation: FrogBoxGames branch `claude/dev-center`, Cloudflare preview build (Workers Builds, 2026-12-16).
+Implementation: FrogBoxGames branch `claude/dev-center`, Cloudflare preview build (Workers Builds, 2026-12-16); merged into FrogBoxGames `main` on 2026-12-16.
 
 | Check | Result |
 |---|---|
@@ -167,6 +167,13 @@ Implementation: FrogBoxGames branch `claude/dev-center`, Cloudflare preview buil
 | Visibility offline: a hidden project is absent from status (projects, sessions, events) and history (events, options, direct requests); notes never appear in public responses; restore works | **Passed** |
 | Browser (Chromium 360×700, local `wrangler dev`): compact history, day headers, Show more from status then older events, expandable events, History page, filters, Load all, navigation; administration counts, search, lifecycle, note save and cancel, hide, persistence across reloads, quick filters; no horizontal overflow, no errors | **Passed** (UI suite 90/90; worker 46/46; smoke 70/70) |
 | Cloudflare preview: build succeeded; `/dev/` and the site load; status live with `auth: token`; history returns the real events (all 25 live events, complete); Show more and History page work at 360 px without errors; administration page and API answer 503 (sign-in not configured) and refuse writes and forged tokens | **Passed** |
-| Settings database created by the build | **Not verifiable without signing in** (owner: the administration shows *Settings unavailable* if it is missing) |
-| Administration with real Cloudflare Access sign-in; owner's usability review; production promotion | **Pending** (owner) |
+| Settings database created by the build | **Verified by the owner** (settings saved and still present after a browser refresh) |
+| Administration with real Cloudflare Access sign-in; lifecycle change; note saved and kept after a browser refresh | **Verified by the owner** on the preview (2026-12-16); not repeatable from here (no sign-in) |
+| Merge into `main`: earlier `main` fully contained; merge tree identical to the approved branch; only later change the refreshed inventory snapshot | **Passed** |
+| Tests on the merged `main`: worker 46/46, history and administration 82/82, UI 90/90 (local `wrangler dev`, Chromium 360×700), smoke 70/70; deploy dry run binds the settings database by name | **Passed** |
+| Inventory refresh: 52 repositories; tracker installed 21, not installed 29, unknown 2; versions 0.2.3 ×15, 0.2.2 ×2, 0.2.1 ×4 (counts only; the list stays private) | **Passed** (generator run against the repositories) |
+| `main` build (Workers Builds) | **Passed**: version uploaded with a preview URL, not deployed (as in M008) |
+| Production public endpoints: `/dev/` and every public asset identical to `main`; `/api/gdt/status` and `/api/gdt/history` answer with tracker fields only (project id, published name, machine, events); no notes, owner lifecycles, inventory, settings keys or repository metadata; unknown query parameters ignored | **Passed** (2026-12-16). Published project names come from the public tracker records, not from the administration |
+| Production administration protected: `/dev/admin`, `/dev/admin/`, its files, `/api/admin/portfolio` and encoded, doubled-slash and upper-case variants redirect to Cloudflare Access sign-in; forged token (header or cookie) and writes without sign-in never reach the Worker; preview URLs are behind Access entirely | **Passed** (2026-12-16) |
+| Production runs the latest `main` version (refreshed inventory) | **Not verifiable from here**: production already serves the M009/M010 code (likely deployed by the owner's variable changes, which deploy the latest uploaded version, as observed in M006A; not confirmed), and the inventory is only visible after sign-in. **Pending** (owner: deploy the latest `main` version) |
 

@@ -23,8 +23,8 @@ Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs c
 | M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | **History delivered by M009, portfolio by M010.** Statistics (development time, commissions, build reliability, machine history) and release/build download links remain **optional future**. |
 | M007 | Operational rollout: standard web reporting, final starter packs, production dashboard, portfolio rollout plan | **Implemented** (2026-12-15). Both pilots report to the live dashboard: The Architects from the Shadow PC, Pocket Pistons from Claude Code on the web. The owner checked both on a phone. Web startup is standard in GDT 0.2.2 and in Unity pack 1.1.2 and Godot pack 1.3.2. The dashboard is in production. The portfolio is inventoried, and a rollout plan is drafted privately and **awaiting the owner's approval**; no further game is retrofitted until then. Tags: owner. See [M007](#m007-operational-rollout). |
 | M008 | Operational readiness (owner, 2026-12-15; replaces "bulk retrofit") | **Done** (2026-12-16). GDT 0.2.3, Unity pack 1.2.0, Godot pack 1.4.0, mandatory GitHub convention, dashboard B/C/T legend, reliability review of the reporting games, updated private inventory, adoption prompt, [operations handover](OPERATIONS.md). Games adopt one at a time when development resumes; there is no bulk retrofit. Owner actions below. See [M008](#m008-operational-readiness). |
-| M009 | Expandable activity history (owner, 2026-12-16; replaces the "maintenance" slot, maintenance continues) | **Implemented, verified offline and on the Cloudflare preview; awaiting the owner's approval** before production. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
-| M010 | Private portfolio administration in the FrogBox Dev Center (owner, 2026-12-16) | **Implemented, verified offline; preview deployed with the administration closed.** It opens once the owner configures Cloudflare Access (owner action). Awaiting the owner's approval before production. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
+| M009 | Expandable activity history (owner, 2026-12-16; replaces the "maintenance" slot, maintenance continues) | **Approved by the owner (2026-12-16), merged to the website's `main`, in production.** See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
+| M010 | Private portfolio administration in the FrogBox Dev Center (owner, 2026-12-16) | **Approved by the owner (2026-12-16) after signing in with Cloudflare Access; merged to the website's `main`, in production behind Access.** Deploying the build with the refreshed inventory is an owner action. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
 
 ## M002: architecture hardening (GDT 0.2.0)
 
@@ -181,7 +181,7 @@ Commission (owner, 2026-12-15): the concept is proven (Stronghold, Chicago 1932,
 
 Commission (owner, 2026-12-16): extend the dashboard's history (M009) and add a private, authenticated portfolio administration (M010) to the FrogBox Dev Center. The public live dashboard stays open without sign-in. No gameplay changes, no changes to game repositories, tracker compatibility kept, no paid infrastructure or new credentials without approval. Deploy to a preview for approval before production.
 
-Implementation: FrogBoxGames branch `claude/dev-center` (Worker, pages and tests). Architecture: [DESIGN.md §13](DESIGN.md#13-dev-center-website). Operations: [OPERATIONS.md](OPERATIONS.md#history-and-administration).
+Implementation: FrogBoxGames branch `claude/dev-center` (Worker, pages and tests), merged into FrogBoxGames `main` on 2026-12-16 after the owner's approval. Architecture: [DESIGN.md §13](DESIGN.md#13-dev-center-website). Operations: [OPERATIONS.md](OPERATIONS.md#history-and-administration).
 
 | Item | Status |
 |---|---|
@@ -189,19 +189,23 @@ Implementation: FrogBoxGames branch `claude/dev-center` (Worker, pages and tests
 | **Live page**: compact 8 rows by default, day headers, every event expands to its published details (times, duration, exit code, trigger or reason, milestone, reporter version, link to the record); *Show more* adds rows from the status data, then loads older events; *Show all* opens the History page | **Implemented, verified** in Chromium at 360×700 and on the preview |
 | **History page** (`/dev/#history`): filters, *Load older*, *Load all*; mobile layout | **Implemented, verified** (same) |
 | **Primary navigation** Live / History / Admin, data-driven for later views | **Implemented** |
-| **Administration** `/dev/admin/` and `/api/admin/portfolio`: Cloudflare Access sign-in (no own passwords), verified again in the Worker (signature, issuer, audience, expiry, optional e-mail allow-list); closed when not configured | **Implemented, verified offline** (forged, expired, wrong-audience and wrong-issuer tokens refused; page and API closed without configuration) and **on the preview** (closed: Access not configured yet) |
+| **Administration** `/dev/admin/` and `/api/admin/portfolio`: Cloudflare Access sign-in (no own passwords), verified again in the Worker (signature, issuer, audience, expiry, optional e-mail allow-list); closed when not configured | **Implemented, verified offline** (forged, expired, wrong-audience and wrong-issuer tokens refused; page and API closed without configuration) and **on the preview** (closed: Access not configured yet); **verified by the owner** with real Cloudflare Access sign-in; production admin paths verified closed without sign-in |
 | **Portfolio**: every inventoried game repository, with or without the tracker, plus tracker projects not in the inventory; title, repository link, visibility, engine, development branch, latest activity (commit, push, tracker), tracker state and version, starter pack, lifecycle, dashboard visibility, note; unknown shown as unknown, never as "no"; counts as quick filters, search, filters | **Implemented, verified offline and in the browser** (local sign-in bypass) |
 | **Owner settings** (lifecycle Active, Shelved, Inactive, Done, Closed, Abandoned; private multi-line note with last-edit time and conflict check; hide from / show on the public dashboard; exclude from / restore to the portfolio), stored in Cloudflare D1 (free plan), never in GitHub; tracker activity never changes them | **Implemented, verified offline** (fake D1: persistence across refreshes and cold starts, stale note edit refused) |
 | **Public visibility**: hidden projects removed from every public response (status and history, options included); closed if the settings can't be read | **Implemented, verified offline** |
-| **Inventory snapshot** (private, FrogBoxGames `data/`) with its generator; tracker linked by project id | **Implemented** (52 repositories, 2026-12-16) |
-| Owner's usability check and approval; production promotion | **Pending** (owner) |
+| **Inventory snapshot** (private, FrogBoxGames `data/`) with its generator; tracker linked by project id | **Implemented** (52 repositories, 2026-12-16); **refreshed** after the owner's adoptions: tracker installed in 21, not installed in 29, unknown 2 (empty or unreadable); tracker versions 0.2.3 ×15, 0.2.2 ×2, 0.2.1 ×4 |
+| Owner's usability check and approval | **Done** (owner, 2026-12-16: Access sign-in, administration, lifecycle changes, note kept after a browser refresh) |
+| Merge into the website's `main`, all earlier `main` work kept | **Done** (merge tree identical to the approved branch; the only later change is the refreshed inventory file) |
+| Production | **Live** with the M009/M010 code (public assets identical to `main`; history API answers; administration behind Access). Deploying the latest `main` build, which carries the refreshed inventory, is **pending** (owner, action 4) |
 
 ### Owner actions
+
+Actions 1 to 3 are done (owner, 2026-12-16).
 
 1. **Sign-in for the administration** (Cloudflare Zero Trust, free plan): create a self-hosted Access application for the Dev Center administration paths on the production domain and on the preview URLs, allowing only the owner (one-time PIN by e-mail needs no extra credentials). Then set the Worker variables `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and, optionally, `ADMIN_EMAILS`, and rebuild the preview. Exact steps: FrogBoxGames `docs/DEV-DASHBOARD.md`.
 2. **Check the settings database**: the build creates the D1 database `frogbox-portfolio` automatically. If the administration says *Settings unavailable*, create it as described there.
 3. **Review the preview** on the phone (history, then the administration once signed in) and approve.
-4. **Promote to production** after approval (merge `claude/dev-center` into FrogBoxGames `main`, then deploy as in M008 owner action 2).
+4. **Promote to production**: the merge is done; builds of `main` upload a version without deploying it (as in M008), so deploy the latest `main` version (Cloudflare dashboard, Workers, the website Worker, Deployments) and check the administration's counts afterwards. Access, Worker variables (kept by the configuration) and the settings database (bound by name) carry over unchanged. Exact steps: FrogBoxGames `docs/DEV-DASHBOARD.md`.
 5. Decide which non-game repositories to exclude (the inventory lists every repository except infrastructure) and set lifecycles. Nothing is excluded or set by default.
 
 ### Known limitations
