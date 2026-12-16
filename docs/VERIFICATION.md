@@ -154,3 +154,19 @@ Production deployment approved by the owner (2026-12-15). FrogBoxGames `main` wa
 | The new dashboard version live on https://frogbox.games/dev/ | **Pending (owner):** the build succeeded but Cloudflare did not promote it; production still serves the M007 version. Public site paths unchanged. |
 | GitHub convention in both packs and the canonical docs | **Implemented** (documentation; followed in ordinary use) |
 | Web startup unprompted, Windows session identity in tool commands, Unity `gdt result` and Godot GUT results, Windows aborted mapping, PowerShell 5.1 execution | **Pending** (ordinary use; see ROADMAP M008) |
+
+## 10. M009 + M010 history and portfolio administration
+
+Implementation: FrogBoxGames branch `claude/dev-center`, Cloudflare preview build (Workers Builds, 2026-12-16).
+
+| Check | Result |
+|---|---|
+| History API offline (fake GitHub): paging returns every event exactly once, newest first; filters project, machine, event type, date range; sandbox only in sandbox scope; full published details; unchanged records not re-read; new events read incrementally; status refreshes never read per-record history | **Passed** (part of 82 offline checks) |
+| Administration sign-in offline: closed (503) without configuration; no token, garbage, foreign key, wrong audience, wrong issuer, expired → 401; service token without e-mail and e-mail outside `ADMIN_EMAILS` → 403; valid token (header or cookie) → 200; local bypass only on localhost | **Passed** |
+| Settings offline (fake D1): lifecycle, note (newline normalised, timestamp, stale edit → 409), hide, exclude; persist across refreshes and cold Worker instances; new activity never changes them; cross-origin, cross-site and header-less writes refused; database down → public responses closed on a cold instance, administration reports it, writes refused | **Passed** |
+| Visibility offline: a hidden project is absent from status (projects, sessions, events) and history (events, options, direct requests); notes never appear in public responses; restore works | **Passed** |
+| Browser (Chromium 360×700, local `wrangler dev`): compact history, day headers, Show more from status then older events, expandable events, History page, filters, Load all, navigation; administration counts, search, lifecycle, note save and cancel, hide, persistence across reloads, quick filters; no horizontal overflow, no errors | **Passed** (UI suite 90/90; worker 46/46; smoke 70/70) |
+| Cloudflare preview: build succeeded; `/dev/` and the site load; status live with `auth: token`; history returns the real events (all 25 live events, complete); Show more and History page work at 360 px without errors; administration page and API answer 503 (sign-in not configured) and refuse writes and forged tokens | **Passed** |
+| Settings database created by the build | **Not verifiable without signing in** (owner: the administration shows *Settings unavailable* if it is missing) |
+| Administration with real Cloudflare Access sign-in; owner's usability review; production promotion | **Pending** (owner) |
+

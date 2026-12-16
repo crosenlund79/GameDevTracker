@@ -10,7 +10,7 @@ The milestones and constraints below were set by the owner's master commission (
 
 ## Milestones
 
-Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs continue in parallel) → **M006A** → M004 → M005 → M006 (rest) → M007 → M008 → M009.
+Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs continue in parallel) → **M006A** → M004 → M005 → M006 (rest) → M007 → M008 → M009. M009 and M010 were re-scoped together by the owner on 2026-12-16 (history and portfolio administration); maintenance continues alongside them ([OPERATIONS.md](OPERATIONS.md#maintenance)).
 
 | # | Milestone | Status |
 |---|---|---|
@@ -19,11 +19,12 @@ Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs c
 | M003 | Engine-free integration sandbox and real-world verification | **Closed by M008.** The laptop run is done (2026-12-15): 48 of 49 automated checks passed, plus manual M1–M9 and M11; its one failure was in the sandbox tools, since fixed. The remaining Desktop and Shadow PC runs are replaced by ordinary use: the pilots report from the laptop, the Shadow PC and the web. Optional later: M10. |
 | M006A | Live development dashboard (brought forward, 2026-12-15) | **Done; in production** since M007 (2026-12-15): https://frogbox.games/dev/ reads live GameDevTracker data. The owner checked the preview on a phone before the deployment was approved. See [M006A](#m006a-live-development-dashboard) and [VERIFICATION.md §8](VERIFICATION.md#8-m007-operational-rollout). |
 | M004 | Unity and Godot starter pack integration; first real projects | **Implemented; controlled pilot ready** (2026-12-15). Unity pack 1.1.1 and Godot pack 1.3.1 install the pinned `gdt-v0.2.2`. **Web reporting verified** with Pocket Pistons (tracker issues 21 and 22), and its startup procedure is standard in GDT 0.2.2. Pilot projects (owner, 2026-12-15): **The Architects (Unity)**, primary, and **Pocket Pistons (Godot)**, secondary, both with tracker-only integrations. Stronghold and the legacy Godot implementation of The Architects keep their integrations with reporting disabled, outside the initial pilot. Engine runs and the first real sessions are the owner's. See [M004](#m004-first-real-project-integration). |
-| M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | **Optional future.** A private inventory exists (M007, updated in M008); automated discovery isn't needed for maintenance. |
-| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | **Optional future.** The live monitor (M006A) is in production; portfolio and statistics pages aren't planned. |
+| M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | **Partly delivered by M010:** lifecycle, visibility and exclusion are managed in the private administration, over a private inventory snapshot. Automated discovery and sync remain **optional future**. |
+| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | **History delivered by M009, portfolio by M010.** Statistics (development time, commissions, build reliability, machine history) and release/build download links remain **optional future**. |
 | M007 | Operational rollout: standard web reporting, final starter packs, production dashboard, portfolio rollout plan | **Implemented** (2026-12-15). Both pilots report to the live dashboard: The Architects from the Shadow PC, Pocket Pistons from Claude Code on the web. The owner checked both on a phone. Web startup is standard in GDT 0.2.2 and in Unity pack 1.1.2 and Godot pack 1.3.2. The dashboard is in production. The portfolio is inventoried, and a rollout plan is drafted privately and **awaiting the owner's approval**; no further game is retrofitted until then. Tags: owner. See [M007](#m007-operational-rollout). |
 | M008 | Operational readiness (owner, 2026-12-15; replaces "bulk retrofit") | **Done** (2026-12-16). GDT 0.2.3, Unity pack 1.2.0, Godot pack 1.4.0, mandatory GitHub convention, dashboard B/C/T legend, reliability review of the reporting games, updated private inventory, adoption prompt, [operations handover](OPERATIONS.md). Games adopt one at a time when development resumes; there is no bulk retrofit. Owner actions below. See [M008](#m008-operational-readiness). |
-| M009 | Infrastructure maintenance, upgrades, optional Android application evaluation | **Maintenance mode** from 2026-12-16: fixes and upgrades on demand ([OPERATIONS.md](OPERATIONS.md#maintenance)). Android evaluation is optional. |
+| M009 | Expandable activity history (owner, 2026-12-16; replaces the "maintenance" slot, maintenance continues) | **Implemented, verified offline and on the Cloudflare preview; awaiting the owner's approval** before production. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
+| M010 | Private portfolio administration in the FrogBox Dev Center (owner, 2026-12-16) | **Implemented, verified offline; preview deployed with the administration closed.** It opens once the owner configures Cloudflare Access (owner action). Awaiting the owner's approval before production. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
 
 ## M002: architecture hardening (GDT 0.2.0)
 
@@ -176,17 +177,52 @@ Commission (owner, 2026-12-15): the concept is proven (Stronghold, Chicago 1932,
 - First Unity results recorded with `gdt result` (The Architects, Stronghold) and a Godot GUT run through `gdt run` (Pocket Pistons).
 - An interrupted run on Windows showing as aborted (0.2.3); Windows PowerShell 5.1 executing the 0.2.3 reporter.
 
+## M009 + M010: history and portfolio administration
+
+Commission (owner, 2026-12-16): extend the dashboard's history (M009) and add a private, authenticated portfolio administration (M010) to the FrogBox Dev Center. The public live dashboard stays open without sign-in. No gameplay changes, no changes to game repositories, tracker compatibility kept, no paid infrastructure or new credentials without approval. Deploy to a preview for approval before production.
+
+Implementation: FrogBoxGames branch `claude/dev-center` (Worker, pages and tests). Architecture: [DESIGN.md §13](DESIGN.md#13-dev-center-website). Operations: [OPERATIONS.md](OPERATIONS.md#history-and-administration).
+
+| Item | Status |
+|---|---|
+| **History API** `GET /api/gdt/history`: authoritative tracker events (no reconstruction), read per project record only on demand, cached and then read incrementally; filters project, machine, event type (build, check, test, session started/ended, commission) and date range; newest-first cursor paging | **Implemented, verified offline** (fake GitHub: paging returns every event once, in order; each filter; incremental reads; status refreshes never read it) and **on the preview** with the real records |
+| **Live page**: compact 8 rows by default, day headers, every event expands to its published details (times, duration, exit code, trigger or reason, milestone, reporter version, link to the record); *Show more* adds rows from the status data, then loads older events; *Show all* opens the History page | **Implemented, verified** in Chromium at 360×700 and on the preview |
+| **History page** (`/dev/#history`): filters, *Load older*, *Load all*; mobile layout | **Implemented, verified** (same) |
+| **Primary navigation** Live / History / Admin, data-driven for later views | **Implemented** |
+| **Administration** `/dev/admin/` and `/api/admin/portfolio`: Cloudflare Access sign-in (no own passwords), verified again in the Worker (signature, issuer, audience, expiry, optional e-mail allow-list); closed when not configured | **Implemented, verified offline** (forged, expired, wrong-audience and wrong-issuer tokens refused; page and API closed without configuration) and **on the preview** (closed: Access not configured yet) |
+| **Portfolio**: every inventoried game repository, with or without the tracker, plus tracker projects not in the inventory; title, repository link, visibility, engine, development branch, latest activity (commit, push, tracker), tracker state and version, starter pack, lifecycle, dashboard visibility, note; unknown shown as unknown, never as "no"; counts as quick filters, search, filters | **Implemented, verified offline and in the browser** (local sign-in bypass) |
+| **Owner settings** (lifecycle Active, Shelved, Inactive, Done, Closed, Abandoned; private multi-line note with last-edit time and conflict check; hide from / show on the public dashboard; exclude from / restore to the portfolio), stored in Cloudflare D1 (free plan), never in GitHub; tracker activity never changes them | **Implemented, verified offline** (fake D1: persistence across refreshes and cold starts, stale note edit refused) |
+| **Public visibility**: hidden projects removed from every public response (status and history, options included); closed if the settings can't be read | **Implemented, verified offline** |
+| **Inventory snapshot** (private, FrogBoxGames `data/`) with its generator; tracker linked by project id | **Implemented** (52 repositories, 2026-12-16) |
+| Owner's usability check and approval; production promotion | **Pending** (owner) |
+
+### Owner actions
+
+1. **Sign-in for the administration** (Cloudflare Zero Trust, free plan): create a self-hosted Access application for the Dev Center administration paths on the production domain and on the preview URLs, allowing only the owner (one-time PIN by e-mail needs no extra credentials). Then set the Worker variables `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and, optionally, `ADMIN_EMAILS`, and rebuild the preview. Exact steps: FrogBoxGames `docs/DEV-DASHBOARD.md`.
+2. **Check the settings database**: the build creates the D1 database `frogbox-portfolio` automatically. If the administration says *Settings unavailable*, create it as described there.
+3. **Review the preview** on the phone (history, then the administration once signed in) and approve.
+4. **Promote to production** after approval (merge `claude/dev-center` into FrogBoxGames `main`, then deploy as in M008 owner action 2).
+5. Decide which non-game repositories to exclude (the inventory lists every repository except infrastructure) and set lifecycles. Nothing is excluded or set by default.
+
+### Known limitations
+
+- Hiding a project only affects the Dev Center: tracker records remain public GitHub issues in this repository.
+- The inventory is a snapshot; run the generator to refresh it. Private repositories show their last commit from the snapshot only.
+- Settings are keyed by repository name (or by tracker project id for projects outside the inventory); renaming a repository detaches its settings.
+- The preview and production share the settings database.
+- A hidden project disappears from public responses within about a minute on other Worker instances.
+
 ## Interface requirements for later milestones (agreed now, built later)
 
 - **Engine packs (M004, implemented):** the Unity pack meets this by re-running `check.ps1`/`build.ps1` once through `gdt run`, which records the running operation as well as the outcome. Projects whose tools have no reliable exit codes record the observed outcome with `gdt result` instead. Original requirement: verification scripts follow the exit-code convention (0 succeeded, 3 not run, other failed), never report dry runs as success, and self-report with `bash .claude/gdt/gdt.sh result --kind build|check|test --result ...` (or `gdt.ps1`) only when `.claude/gdt/` exists **and** `GDT_SESSION_ID` is set. The packs document GDT and may call the installer; they don't vendor GDT files. The Unity pack's reserved `.frogbox/integrations/` becomes a pointer to this repository. The Unity pack needs a `main` branch and tags (its `update-pack.ps1` defaults to `main`, which doesn't exist).
 - **Godot (M004/M007):** check or test results only, until build infrastructure is approved in that pack.
-- **Inventory (M005):** maps repositories to `project_id` and visibility in a private repository, never here or in FrogBoxGames `public/`.
-- **Website (M006A, in production since M007):** a cached same-origin route on the existing Worker derives latest results from permanent history (OI-1), applies the authority rule, the dedupe and the derived states, and maps to the `/dev` view model. The rest of M006 (portfolio, statistics) builds on M005's inventory.
+- **Inventory (M005, snapshot in M010):** maps repositories to `project_id` and visibility in a private repository (FrogBoxGames `data/`, served only to the signed-in administration), never here or in FrogBoxGames `public/`. Future discovery/sync replaces the snapshot generator.
+- **Website (M006A, in production since M007):** a cached same-origin route on the existing Worker derives latest results from permanent history (OI-1), applies the authority rule, the dedupe and the derived states, and maps to the `/dev` view model. History (M009) and portfolio administration (M010) are built; statistics, GitHub activity history, machine history and build download links (future) read the same sources: tracker events for activity, the inventory for repositories, the administration's settings for owner decisions.
 
 ## Constraints for all milestones
 
 - Reporting never blocks development: every hook exits 0.
-- No new servers or databases. GitHub Issues stay the store; the website reads through a cached Worker route.
+- No new servers. GitHub Issues stay the store for tracker records; the website reads them through a cached Worker route. The only database is the Dev Center's private settings store (Cloudflare D1, free plan; M010), which holds owner decisions only.
 - Nothing private goes into GameDevTracker or FrogBoxGames `public/`: no private repository metadata, credentials, prompts, logs or local paths.
 - Every release is tagged, and installers pin tags. Separate versioning and commits per repository.
 - Don't modify game repositories or run Unity or Godot builds outside an approved milestone.

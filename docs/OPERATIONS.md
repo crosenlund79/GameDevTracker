@@ -6,7 +6,8 @@ Everyday reference since M008 (2026-12-15), when infrastructure development ende
 
 | Part | Where | Version |
 |---|---|---|
-| Status dashboard | **https://frogbox.games/dev/** (phone first; installable). `?scope=sandbox` shows only test records. | `frogbox.devdash/1` API on the FrogBoxGames Worker |
+| Status dashboard | **https://frogbox.games/dev/** (phone first; installable). `?scope=sandbox` shows only test records. History at `/dev/#history`. | `frogbox.devdash/1` API on the FrogBoxGames Worker |
+| Portfolio administration | `/dev/admin/` (owner only; Cloudflare Access sign-in) | M010; settings in Cloudflare D1 |
 | Tracker (reporter, hooks, installer) | this repository; records are GitHub Issues here | **GDT 0.2.3**, protocol v2 (tag `gdt-v0.2.3`) |
 | Unity starter pack | `_StarterUnityPack` | **1.2.0** (pins `gdt-v0.2.3`) |
 | Godot starter pack | `_StarterGodotPack` | **1.4.0** (pins `gdt-v0.2.3`) |
@@ -29,6 +30,17 @@ Reporting is best-effort everywhere: a hook never blocks or fails development.
   - ✓ passed, ✗ failed, — not reported yet;
   - dry runs, runs that couldn't start, and interrupted runs appear in the history only, never in B/C/T.
 - **Attention** collects sessions that need you and failed latest results.
+
+## History and administration
+
+- **History.** The Live page shows the 8 newest events. *Show more* adds older ones; *Show all* opens the History page with filters (project, machine, event, dates), *Load older* and *Load all*. Tap an event for its details and a link to its tracker record. Only real tracker events are shown.
+- **Administration** (`/dev/admin/`, owner only): every game repository, with or without the tracker. Tap a count to filter (Active, Shelved, …, Tracker on, No tracker), search, and open a game to:
+  - set its **lifecycle** (Active, Shelved, Inactive, Done, Closed, Abandoned). It's your decision; reporting never changes it, and shelving or abandoning changes nothing in the game's repository or its tracker;
+  - write a private **note** (Save / Cancel; the last edit time is kept);
+  - **hide** it from the public dashboard, or **exclude** it from the portfolio. Both are reversible and delete nothing.
+- *Unknown* means the information isn't available (for example a repository that couldn't be read); it never means "no".
+- **Refresh the inventory** when repositories are added or renamed: run the generator in FrogBoxGames (`scripts/portfolio-inventory.mjs`, instructions in its header) and push. Settings are kept; a renamed repository needs its settings set again.
+- Setup and sign-in: FrogBoxGames `docs/DEV-DASHBOARD.md`.
 
 ## Everyday use
 
@@ -82,6 +94,7 @@ Then commit and push. The game appears on the dashboard after its first session.
 - A result recorded outside a Claude session (no `GDT_SESSION_ID`) is kept at project level with no session link. A `commission completed` without a session isn't recorded; the command says so.
 - Unity's command-line tools don't return reliable exit codes. Those games record the observed outcome (`gdt result`) instead of wrapping the command.
 - Windows PowerShell 5.1 compatibility rests on static rules plus PowerShell 7 runs, and on the owner's real Windows sessions.
-- Project history accumulates as comments on one issue per game. GitHub handles thousands.
+- Project history accumulates as comments on one issue per game. GitHub handles thousands; the History page reads up to 2,000 events per game and says so when there are more.
+- Hiding a game affects only the Dev Center. Its tracker records stay public GitHub issues.
 
 The current owner actions and outstanding verification items are listed in [ROADMAP.md § M008](ROADMAP.md#m008-operational-readiness).
