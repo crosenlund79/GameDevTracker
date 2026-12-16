@@ -7,7 +7,7 @@ Everyday reference since M008 (2026-12-15), when infrastructure development ende
 | Part | Where | Version |
 |---|---|---|
 | Status dashboard | **https://frogbox.games/dev/** (phone first; installable). `?scope=sandbox` shows only test records. History at `/dev/#history`. | `frogbox.devdash/1` API on the FrogBoxGames Worker |
-| Portfolio administration | `/dev/admin/` (owner only; Cloudflare Access sign-in) | M010; settings in Cloudflare D1 |
+| Portfolio administration | `/dev/admin/` (owner only; Cloudflare Access sign-in) | M010 in production; M011 (GitHub synchronisation every 15 min) on preview; settings in Cloudflare D1 |
 | Tracker (reporter, hooks, installer) | this repository; records are GitHub Issues here | **GDT 0.2.3**, protocol v2 (tag `gdt-v0.2.3`) |
 | Unity starter pack | `_StarterUnityPack` | **1.2.0** (pins `gdt-v0.2.3`) |
 | Godot starter pack | `_StarterGodotPack` | **1.4.0** (pins `gdt-v0.2.3`) |
@@ -34,12 +34,16 @@ Reporting is best-effort everywhere: a hook never blocks or fails development.
 ## History and administration
 
 - **History.** The Live page shows the 8 newest events. *Show more* adds older ones; *Show all* opens the History page with filters (project, machine, event, dates), *Load older* and *Load all*. Tap an event for its details and a link to its tracker record. Only real tracker events are shown.
-- **Administration** (`/dev/admin/`, owner only): every game repository, with or without the tracker. Tap a count to filter (Active, Shelved, …, Tracker on, No tracker), search, and open a game to:
+- **Administration** (`/dev/admin/`, owner only): every repository, with or without the tracker. Tap a count to filter (Active, Shelved, …, Tracker on, No tracker, Review, Other), search, and open a repository to:
+  - set its **classification** (Game, Prototype, Non-game application, Asset library, Infrastructure, Unclassified) or **mark it reviewed**; only games and prototypes count as games;
   - set its **lifecycle** (Active, Shelved, Inactive, Done, Closed, Abandoned). It's your decision; reporting never changes it, and shelving or abandoning changes nothing in the game's repository or its tracker;
   - write a private **note** (Save / Cancel; the last edit time is kept);
   - **hide** it from the public dashboard, or **exclude** it from the portfolio. Both are reversible and delete nothing.
 - *Unknown* means the information isn't available (for example a repository that couldn't be read); it never means "no".
-- **Refresh the inventory** when repositories are added or renamed: run the generator in FrogBoxGames (`scripts/portfolio-inventory.mjs`, instructions in its header) and push. Settings are kept; a renamed repository needs its settings set again.
+  - expand its **timeline** (GitHub, Tracker and Owner events, each labelled; commit history shows activity, not development time) and see its latest **release** and **builds** (release assets are permanent, Actions artifacts temporary).
+- **Synchronisation (M011)**: GitHub is read every 15 minutes in small batches; *Sync now* in the *GitHub sync* panel runs it immediately. The panel shows the last successful sync, failures, repositories waiting to be scanned, commit history coverage and the identity migration. New repositories appear under *Review*. Renames keep their settings (they are keyed by GitHub id). If the panel shows failures repeatedly, check the token (it must be able to read the repositories) and GitHub's limit shown there.
+- **Inventory snapshot**: since M011 only a fallback for repositories the synchronisation can't see. Regenerate it (`scripts/portfolio-inventory.mjs` in FrogBoxGames) only if synchronisation is unavailable.
+- **Sign out**: the button next to your e-mail in the administration header.
 - Setup and sign-in: FrogBoxGames `docs/DEV-DASHBOARD.md`.
 
 ## Everyday use
@@ -96,5 +100,6 @@ Then commit and push. The game appears on the dashboard after its first session.
 - Windows PowerShell 5.1 compatibility rests on static rules plus PowerShell 7 runs, and on the owner's real Windows sessions.
 - Project history accumulates as comments on one issue per game. GitHub handles thousands; the History page reads up to 2,000 events per game and says so when there are more.
 - Hiding a game affects only the Dev Center. Its tracker records stay public GitHub issues.
+- The administration's GitHub history fills in gradually (a few repositories per run) and covers the main branches; the timeline says how far back it reaches. Scheduled synchronisation runs only on the production version.
 
-The current owner actions and outstanding verification items are listed in [ROADMAP.md § M008](ROADMAP.md#m008-operational-readiness).
+The current owner actions and outstanding verification items are listed in [ROADMAP.md § M008](ROADMAP.md#m008-operational-readiness) and, for the Dev Center, [§ M011](ROADMAP.md#m011-the-living-portfolio).

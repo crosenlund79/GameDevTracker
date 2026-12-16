@@ -177,3 +177,22 @@ Implementation: FrogBoxGames branch `claude/dev-center`, Cloudflare preview buil
 | Production administration protected: `/dev/admin`, `/dev/admin/`, its files, `/api/admin/portfolio` and encoded, doubled-slash and upper-case variants redirect to Cloudflare Access sign-in; forged token (header or cookie) and writes without sign-in never reach the Worker; preview URLs are behind Access entirely | **Passed** (2026-12-16) |
 | Production runs the latest `main` version (refreshed inventory) | **Not verifiable from here**: production already serves the M009/M010 code (likely deployed by the owner's variable changes, which deploy the latest uploaded version, as observed in M006A; not confirmed), and the inventory is only visible after sign-in. **Pending** (owner: deploy the latest `main` version) |
 
+
+## 11. M011 the living portfolio
+
+Implementation: a website preview branch, Cloudflare preview build (Workers Builds, 2026-12-16). Not merged, not in production. Repository names and counts from the real account are not recorded here (private).
+
+| Check | Result |
+|---|---|
+| GraphQL queries (detail phases 1 to 3, commit history) validated against GitHub's published GraphQL schema | **Passed** (offline, with the reference `graphql` validator) |
+| Synchronisation offline (real SQLite, fake GitHub REST and GraphQL): discovery of public and private repositories; at most 8 detail scans per run and a bounded number of requests; ETags (unchanged list costs no data); new, renamed, archived, missing and re-listed repositories; private repositories not judged missing when the token can't read them; engine, version, packs and tracker per branch; releases, assets, Actions runs and artifacts; commit history deduplicated across branches, incremental, with coverage; lock against overlapping runs; rate limit stops cleanly and the next run continues; a stopped run makes the next one smaller; cron trigger; no token: public list only | **Passed** (75 checks) |
+| Identity migration offline: legacy name keys copied to GitHub-id keys; lifecycle, note, timestamps, visibility, exclusion and tracker id preserved; repeated runs change nothing; a rename keeps settings; saves keep the legacy keys in step for the previous version | **Passed** |
+| Privacy offline: public status and history responses contain no synchronised repository data, classifications, notes or GitHub history; admin endpoints and Sync now refused without sign-in and cross-site | **Passed** |
+| Earlier suites after the change: worker 46/46, history and administration 82/82, website smoke 70/70 | **Passed** |
+| Browser (Chromium 360×700, local `wrangler dev`, fake GitHub): account bar and sign-out link, sync panel and Sync now, classification and review filter, Total games excluding non-game repositories, releases and builds, timeline with source labels, filters and Load older; no horizontal overflow, no errors | **Passed** (UI suite 107/107) |
+| Deploy dry run: settings database bound by name, Cron Trigger configured | **Passed** |
+| Preview build | **Passed** (Workers Builds succeeded; version uploaded with a preview URL) |
+| Preview protected: page, every admin endpoint (including Sync now) and the public pages redirect to Cloudflare Access sign-in | **Passed** (2026-12-16) |
+| Production: the new admin endpoints redirect to Access sign-in (production still runs M010) | **Passed** (2026-12-16) |
+| Real synchronisation against GitHub, migration of the real settings, timeline with real data, real sign-out | **Pending** (owner, on the preview: needs Access sign-in; private repositories need the token's read access) |
+| Cron Trigger running every 15 minutes | **Pending** (only on the deployed production version, after approval) |

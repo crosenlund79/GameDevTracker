@@ -10,7 +10,7 @@ The milestones and constraints below were set by the owner's master commission (
 
 ## Milestones
 
-Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs continue in parallel) → **M006A** → M004 → M005 → M006 (rest) → M007 → M008 → M009. M009 and M010 were re-scoped together by the owner on 2026-12-16 (history and portfolio administration); maintenance continues alongside them ([OPERATIONS.md](OPERATIONS.md#maintenance)).
+Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs continue in parallel) → **M006A** → M004 → M005 → M006 (rest) → M007 → M008 → M009. M009 and M010 were re-scoped together by the owner on 2026-12-16 (history and portfolio administration), followed by M011 (the living portfolio) the same day; maintenance continues alongside them ([OPERATIONS.md](OPERATIONS.md#maintenance)).
 
 | # | Milestone | Status |
 |---|---|---|
@@ -19,12 +19,14 @@ Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs c
 | M003 | Engine-free integration sandbox and real-world verification | **Closed by M008.** The laptop run is done (2026-12-15): 48 of 49 automated checks passed, plus manual M1–M9 and M11; its one failure was in the sandbox tools, since fixed. The remaining Desktop and Shadow PC runs are replaced by ordinary use: the pilots report from the laptop, the Shadow PC and the web. Optional later: M10. |
 | M006A | Live development dashboard (brought forward, 2026-12-15) | **Done; in production** since M007 (2026-12-15): https://frogbox.games/dev/ reads live GameDevTracker data. The owner checked the preview on a phone before the deployment was approved. See [M006A](#m006a-live-development-dashboard) and [VERIFICATION.md §8](VERIFICATION.md#8-m007-operational-rollout). |
 | M004 | Unity and Godot starter pack integration; first real projects | **Implemented; controlled pilot ready** (2026-12-15). Unity pack 1.1.1 and Godot pack 1.3.1 install the pinned `gdt-v0.2.2`. **Web reporting verified** with Pocket Pistons (tracker issues 21 and 22), and its startup procedure is standard in GDT 0.2.2. Pilot projects (owner, 2026-12-15): **The Architects (Unity)**, primary, and **Pocket Pistons (Godot)**, secondary, both with tracker-only integrations. Stronghold and the legacy Godot implementation of The Architects keep their integrations with reporting disabled, outside the initial pilot. Engine runs and the first real sessions are the owner's. See [M004](#m004-first-real-project-integration). |
-| M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | **Partly delivered by M010:** lifecycle, visibility and exclusion are managed in the private administration, over a private inventory snapshot. Automated discovery and sync remain **optional future**. |
-| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | **History delivered by M009, portfolio by M010.** Statistics (development time, commissions, build reliability, machine history) and release/build download links remain **optional future**. |
+| M005 | Discovery of all repositories, historical inventory, classification, lifecycle and visibility management | **Delivered by M010 and M011:** lifecycle, visibility and exclusion (M010); automatic discovery and synchronisation, classification and GitHub history (M011, preview). |
+| M006 | FrogBox website live monitoring, portfolio, history and statistics (the rest, after M006A) | **History delivered by M009, portfolio by M010, release and build links by M011 (preview).** Statistics are M012. |
 | M007 | Operational rollout: standard web reporting, final starter packs, production dashboard, portfolio rollout plan | **Implemented** (2026-12-15). Both pilots report to the live dashboard: The Architects from the Shadow PC, Pocket Pistons from Claude Code on the web. The owner checked both on a phone. Web startup is standard in GDT 0.2.2 and in Unity pack 1.1.2 and Godot pack 1.3.2. The dashboard is in production. The portfolio is inventoried, and a rollout plan is drafted privately and **awaiting the owner's approval**; no further game is retrofitted until then. Tags: owner. See [M007](#m007-operational-rollout). |
 | M008 | Operational readiness (owner, 2026-12-15; replaces "bulk retrofit") | **Done** (2026-12-16). GDT 0.2.3, Unity pack 1.2.0, Godot pack 1.4.0, mandatory GitHub convention, dashboard B/C/T legend, reliability review of the reporting games, updated private inventory, adoption prompt, [operations handover](OPERATIONS.md). Games adopt one at a time when development resumes; there is no bulk retrofit. Owner actions below. See [M008](#m008-operational-readiness). |
 | M009 | Expandable activity history (owner, 2026-12-16; replaces the "maintenance" slot, maintenance continues) | **Approved by the owner (2026-12-16), merged to the website's `main`, in production.** See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
 | M010 | Private portfolio administration in the FrogBox Dev Center (owner, 2026-12-16) | **Approved by the owner (2026-12-16) after signing in with Cloudflare Access; merged to the website's `main`, in production behind Access.** Deploying the build with the refreshed inventory is an owner action. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
+| M011 | The living portfolio: automatic GitHub synchronisation, stable identities, classification, GitHub history and project timeline, releases and builds, sign-out (owner, 2026-12-16) | **Implemented, verified offline and in the browser, on a preview build for the owner's approval.** Not in production. See [M011](#m011-the-living-portfolio). |
+| M012 | Statistics (activity trends, development time per project and machine, commissions, build reliability, project age, portfolio comparisons) | **Not started.** The data is prepared by M011 ([DESIGN.md §13](DESIGN.md#13-dev-center-website)). |
 
 ## M002: architecture hardening (GDT 0.2.0)
 
@@ -216,17 +218,59 @@ Actions 1 to 3 are done (owner, 2026-12-16).
 - The preview and production share the settings database.
 - A hidden project disappears from public responses within about a minute on other Worker instances.
 
+## M011: the living portfolio
+
+Commission (owner, 2026-12-16): turn the administration into an automatically maintained portfolio. Discover every repository (public and private, new, renamed, archived, deleted), detect engines, starter packs and tracker installations, key settings by immutable GitHub id, synchronise on a schedule within the free plan, classify repositories, collect GitHub history separately from tracker events, show a timeline per project, show releases and builds, and add sign-out. Never publish private repository information, never reconstruct sessions, commissions, hours or results from GitHub, never infer a lifecycle from inactivity. Keep the settings database, owner settings, Access configuration and Worker variables. Preview first.
+
+Implementation: a website preview branch (Worker, administration page, tests). Architecture: [DESIGN.md §13](DESIGN.md#13-dev-center-website), decisions AD-23 to AD-26. Operations: [OPERATIONS.md](OPERATIONS.md#history-and-administration).
+
+| Item | Status |
+|---|---|
+| **Discovery**: the account's repositories with conditional requests; new, renamed (same id), archived, re-listed, missing (only after a complete list), not visible (private repositories the token can't read) | **Implemented, verified offline** |
+| **Detail scan** (GraphQL): id, URL, visibility, creation, engine and version (Unity, Godot, Unreal, GameMaker, Defold, LÖVE, Bevy, web engines; non-game otherwise), game title, default and development branch, latest commit and push, starter pack and tracker version per branch, adoption commits, releases and assets, workflows | **Implemented, verified offline**; queries validated against GitHub's published GraphQL schema |
+| **Identity migration** to GitHub ids: copy legacy rows to id keys, never delete; dual-write on save; reads merge every key of a project | **Implemented, verified offline** (idempotent over repeated runs; lifecycle, note, timestamps, visibility, exclusion and tracker id preserved; rename keeps settings; previous version's keys kept in step). **Pending:** first run against the real settings database (on the preview, by the owner's Sync now) |
+| **Synchronisation**: Cron Trigger every 15 minutes plus Sync now; lock; bounded batches (8 detail, 4 builds, 3 history); ETags; rate-limit stop; smaller batch after a stopped run; never on page load | **Implemented, verified offline.** The schedule runs only on the deployed production version: **pending** promotion |
+| **Sync panel**: last success, state, schedule, counts, pending, token access, history coverage, migration, GitHub limit, failures, stale data | **Implemented, verified in the browser** (local) |
+| **Classification** (Game, Prototype, Non-game application, Asset library, Infrastructure, Unclassified): automatic proposal, owner override, review filter for new repositories; Total games counts games and prototypes only; independent of lifecycle, visibility and exclusion | **Implemented, verified offline and in the browser** |
+| **GitHub history**: creation, commits (deduplicated across branches, incremental, coverage and gaps shown), milestone tags, releases, adoption, Actions outcomes; stored apart from tracker events | **Implemented, verified offline** |
+| **Project timeline**: GitHub, tracker and owner-change sources labelled; filters; Load older; coverage note; notes preserved | **Implemented, verified offline and in the browser** |
+| **Releases and builds**: latest release (version, date, notes, assets, platforms where the file name says so), direct or GitHub-authenticated links; Actions artifacts marked temporary or expired; nothing shown that GitHub doesn't list | **Implemented, verified offline and in the browser** |
+| **Rollout tracking**: games on the latest tracker and pack versions (latest read from each pack repository) | **Implemented, verified offline** |
+| **Sign-out and signed-in e-mail**; sign-out on the current hostname | **Implemented, verified in the browser** (link present; real sign-out needs Access: **pending**, owner) |
+| **Protection**: new endpoints need the Access token; Sync now needs the same origin and a custom header; public pages and APIs never read synchronised data | **Implemented, verified offline**; on the preview every path redirects to Access sign-in; in production the new admin paths redirect to Access sign-in |
+| Preview build | **Done** (Workers Builds succeeded) |
+| Owner's review and approval; production promotion; Cron Trigger active | **Pending** (owner) |
+
+### Owner actions
+
+1. **Allow the existing token to read private repositories** (optional; no new credential): give the Worker's existing `GITHUB_TOKEN` read-only *Metadata*, *Contents* and *Actions* on all repositories. Without it, private repositories stay on the inventory snapshot and only public ones synchronise.
+2. **Review the preview** (signed in): open the administration, press *Sync now* (it repeats batches until done; press again if repositories are still waiting), then check the counts, classifications, review list, a timeline and the sign-out button.
+3. **Approve**, then merge the preview branch into the website's `main`, deploy that version, and check that the 15-minute Cron Trigger is listed for the Worker. Exact steps: FrogBoxGames `docs/DEV-DASHBOARD.md`.
+4. Classify and review the newly discovered repositories (the *Review* filter).
+
+Access applications, Worker variables and the settings database are unchanged.
+
+### Known limitations
+
+- Cron Triggers run only for the deployed version; previews synchronise only with *Sync now*.
+- Private repositories need the token's read access (action 1).
+- Commit history is collected 3 repositories per run (up to 50 new commits per changed branch, 3 branches per repository, 100 older commits per run). Large histories fill in over hours to days; the panel and the timeline show coverage and gaps. Only the 20 newest tags, 5 releases, 20 Actions runs and 20 artifacts per repository are read.
+- Commits on branches other than the development, default and most recently committed branches are not read.
+- Platforms are known only where an asset's file name names one.
+- A repository deleted from GitHub stays listed as missing with its settings; nothing is deleted.
+- The free plan's CPU limit per run is the tightest constraint; a run stopped by it saves nothing and the next run uses a smaller batch.
+
 ## Interface requirements for later milestones (agreed now, built later)
 
 - **Engine packs (M004, implemented):** the Unity pack meets this by re-running `check.ps1`/`build.ps1` once through `gdt run`, which records the running operation as well as the outcome. Projects whose tools have no reliable exit codes record the observed outcome with `gdt result` instead. Original requirement: verification scripts follow the exit-code convention (0 succeeded, 3 not run, other failed), never report dry runs as success, and self-report with `bash .claude/gdt/gdt.sh result --kind build|check|test --result ...` (or `gdt.ps1`) only when `.claude/gdt/` exists **and** `GDT_SESSION_ID` is set. The packs document GDT and may call the installer; they don't vendor GDT files. The Unity pack's reserved `.frogbox/integrations/` becomes a pointer to this repository. The Unity pack needs a `main` branch and tags (its `update-pack.ps1` defaults to `main`, which doesn't exist).
 - **Godot (M004/M007):** check or test results only, until build infrastructure is approved in that pack.
-- **Inventory (M005, snapshot in M010):** maps repositories to `project_id` and visibility in a private repository (FrogBoxGames `data/`, served only to the signed-in administration), never here or in FrogBoxGames `public/`. Future discovery/sync replaces the snapshot generator.
-- **Website (M006A, in production since M007):** a cached same-origin route on the existing Worker derives latest results from permanent history (OI-1), applies the authority rule, the dedupe and the derived states, and maps to the `/dev` view model. History (M009) and portfolio administration (M010) are built; statistics, GitHub activity history, machine history and build download links (future) read the same sources: tracker events for activity, the inventory for repositories, the administration's settings for owner decisions.
+- **Inventory (M005, snapshot in M010, synchronised in M011):** maps repositories to `project_id` and visibility in private storage (the settings database and FrogBoxGames `data/`, served only to the signed-in administration), never here or in FrogBoxGames `public/`. The snapshot remains the recovery fallback.
+- **Website (M006A, in production since M007):** a cached same-origin route on the existing Worker derives latest results from permanent history (OI-1), applies the authority rule, the dedupe and the derived states, and maps to the `/dev` view model. History (M009), portfolio administration (M010), GitHub history and build links (M011) are built; statistics (M012) read the same sources: tracker events for activity, synchronised GitHub data for repositories, the administration's settings for owner decisions.
 
 ## Constraints for all milestones
 
 - Reporting never blocks development: every hook exits 0.
-- No new servers. GitHub Issues stay the store for tracker records; the website reads them through a cached Worker route. The only database is the Dev Center's private settings store (Cloudflare D1, free plan; M010), which holds owner decisions only.
+- No new servers. GitHub Issues stay the store for tracker records; the website reads them through a cached Worker route. The only database is the Dev Center's private settings store (Cloudflare D1, free plan; M010), which holds owner decisions and, since M011, synchronised GitHub repository data and history.
 - Nothing private goes into GameDevTracker or FrogBoxGames `public/`: no private repository metadata, credentials, prompts, logs or local paths.
 - Every release is tagged, and installers pin tags. Separate versioning and commits per repository.
 - Don't modify game repositories or run Unity or Godot builds outside an approved milestone.
