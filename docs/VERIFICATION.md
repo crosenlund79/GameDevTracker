@@ -232,6 +232,16 @@ Implementation: GDT 0.2.4 (commit `1e10eca`), a website preview branch with a Cl
 | Headline key created by the owner's browser on first sign-in to the preview's administration page | **Pending** (owner) |
 | Real statistics, roadmap and artwork with the real account | **Pending** (owner review of the preview) |
 | Real headlines from real sessions | **Pending**: needs the `gdt-v0.2.4` tag (owner), production, and repositories that adopt 0.2.4 at their next normal update |
-| Production promotion | **Pending** (owner approval of the preview) |
+| Production promotion | Approved and merged (2026-12-16; see below); **deployment pending** (owner) |
 | Starter packs merged and tagged (`v1.3.0`, `v1.5.0`) | **Pending** (owner) |
+
+### Production merge (2026-12-16)
+
+| Check | Result |
+|---|---|
+| Merged into the website's latest `main` without conflicts; the iPhone expandable-section hotfix (one tap handler for every expandable header; per-project sections kept open across automatic refreshes) and the footer link are kept | **Passed** |
+| Configuration unchanged: `wrangler.jsonc` identical (settings database bound by name, `keep_vars`, Cron Trigger every 15 minutes, routes); no variable, secret or Access change | **Passed** (diff and deploy dry run) |
+| Regression suites on the merged tree: worker 46/46, history and administration 82/82, synchronisation 103/103, UI 141/141 (local `wrangler dev`, Chromium 360×700), smoke 70/70 | **Passed** |
+| `main` build (Workers Builds) | **Passed**: version uploaded, not deployed (Version ID in the M012 handover) |
+| Production runs M012 | **Pending** (owner deploys the version) |
 

@@ -26,7 +26,7 @@ Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs c
 | M009 | Expandable activity history (owner, 2026-12-16; replaces the "maintenance" slot, maintenance continues) | **Approved by the owner (2026-12-16), merged to the website's `main`, in production.** See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
 | M010 | Private portfolio administration in the FrogBox Dev Center (owner, 2026-12-16) | **Approved by the owner (2026-12-16) after signing in with Cloudflare Access; merged to the website's `main`, in production behind Access.** Deploying the build with the refreshed inventory is an owner action. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
 | M011 | The living portfolio: automatic GitHub synchronisation, stable identities, classification, GitHub history and project timeline, releases and builds, sign-out (owner, 2026-12-16) | **Done; in production** (owner, 2026-12-16: fully accepted and operational, including the 15-minute synchronisation, private repository access and persistent settings). See [M011](#m011-the-living-portfolio). |
-| M012 | Development and project intelligence: statistics, commission headlines, upcoming milestones, project artwork, detection fixes, maintenance runbook (owner, 2026-12-16). **Final planned infrastructure milestone.** | **Implemented; preview awaiting the owner's approval.** GDT 0.2.4, Unity pack 1.3.0, Godot pack 1.5.0 prepared (tags and pack merges: owner). See [M012](#m012-development-and-project-intelligence-final). |
+| M012 | Development and project intelligence: statistics, commission headlines, upcoming milestones, project artwork, detection fixes, maintenance runbook (owner, 2026-12-16). **Final planned infrastructure milestone.** | **Approved; merged into the website's `main`** (2026-12-16); production deployment pending (owner). GDT 0.2.4, Unity pack 1.3.0, Godot pack 1.5.0 prepared (tags and pack merges: owner). See [M012](#m012-development-and-project-intelligence-final). |
 | Maintenance | No planned development. Fixes only, through ordinary commissions | **Begins after M012** ([OPERATIONS.md](OPERATIONS.md#maintenance)). |
 
 ## M002: architecture hardening (GDT 0.2.0)
@@ -281,8 +281,10 @@ Architecture: [DESIGN.md §13](DESIGN.md#13-dev-center-website), decisions AD-27
 | **Conventions** in [DEVELOPMENT_CONVENTION.md](DEVELOPMENT_CONVENTION.md#dev-center-conventions-m012), the tracker's `CLAUDE.md` block, Unity pack 1.3.0 and Godot pack 1.5.0 | **Implemented.** Pack branches prepared; merge and tags: owner |
 | **Maintenance runbook**: backup and recovery, deployment and rollback, synchronisation failures, credential renewal, free-plan limits, data integrity (website repository, private) | **Implemented** |
 | Preview build, protected by Access | **Done** |
-| Owner's review and approval | **Pending** |
-| Production deployment, tag `gdt-v0.2.4`, pack merges and tags | **Pending** (owner, below) |
+| Owner's review and approval | **Done** (2026-12-16) |
+| Merge into the website's latest `main` (keeping the iPhone expandable-section hotfix and the footer link); configuration, sign-in, database and the 15-minute schedule unchanged; regression suites passed; `main` build succeeded | **Done** (2026-12-16) |
+| Production deployment | **Pending** (owner: deploy the `main` version, below) |
+| Tag `gdt-v0.2.4`, pack merges and tags | **Pending** (owner, below) |
 
 **Infrastructure issues investigated** (read-only against GitHub; no game repository changed):
 - A repository the dashboard reported as empty has 65 files on its default branch; a misspelled duplicate and one other repository are genuinely empty (no refs). Empty and uninspectable are now told apart.
@@ -290,8 +292,8 @@ Architecture: [DESIGN.md §13](DESIGN.md#13-dev-center-website), decisions AD-27
 
 ### Owner actions
 
-1. **Review the preview** (website repository `docs/DEV-DASHBOARD.md` has the URL) and approve. Opening its administration once creates the headline key.
-2. After approval: a session merges the preview into the website's `main`; **deploy** that version.
+1. ~~Review the preview and approve~~ (done 2026-12-16). ~~Merge into the website's `main`~~ (done).
+2. **Deploy** the `main` version named in the M012 handover (also in the "Workers Builds" check on the merge commit). Opening the administration once afterwards creates the headline key, if the preview has not already. Rollback target: website repository `docs/MAINTENANCE.md`.
 3. **Tags and pack releases**: one PowerShell script (pushes `gdt-v0.2.4`, merges the prepared pack branches into their `main` and tags Unity `v1.3.0` and Godot `v1.5.0`). Given in the M012 handover. The GDT tag can be pushed at any time: without a key, 0.2.4 reports no headline and nothing else changes.
 
 ### Known limitations
