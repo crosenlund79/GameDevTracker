@@ -180,7 +180,7 @@ Implementation: FrogBoxGames branch `claude/dev-center`, Cloudflare preview buil
 
 ## 11. M011 the living portfolio
 
-Implementation: a website preview branch, Cloudflare preview build (Workers Builds, 2026-12-16). Not merged, not in production. Repository names and counts from the real account are not recorded here (private).
+Implementation: a website preview branch, Cloudflare preview build (Workers Builds, 2026-12-16); approved by the owner and merged into the website's `main` on 2026-12-16. Repository names and counts from the real account are not recorded here (private).
 
 | Check | Result |
 |---|---|
@@ -194,5 +194,11 @@ Implementation: a website preview branch, Cloudflare preview build (Workers Buil
 | Preview build | **Passed** (Workers Builds succeeded; version uploaded with a preview URL) |
 | Preview protected: page, every admin endpoint (including Sync now) and the public pages redirect to Cloudflare Access sign-in | **Passed** (2026-12-16) |
 | Production: the new admin endpoints redirect to Access sign-in (production still runs M010) | **Passed** (2026-12-16) |
-| Real synchronisation against GitHub, migration of the real settings, timeline with real data, real sign-out | **Pending** (owner, on the preview: needs Access sign-in; private repositories need the token's read access) |
-| Cron Trigger running every 15 minutes | **Pending** (only on the deployed production version, after approval) |
+| Real synchronisation against GitHub, migration of the real settings, timeline with real data, real sign-out | **Verified by the owner** on the preview (2026-12-16: preview reviewed, new functionality verified); not repeatable from here (no sign-in) |
+| Merge into `main`: earlier `main` fully contained (it had not moved since the branch was cut); merge tree identical to the approved preview | **Passed** |
+| Tests on the merged `main`: worker 46/46, history and administration 82/82, synchronisation 75/75, UI 107/107 (local `wrangler dev`, Chromium 360×700), smoke 70/70; deploy dry run binds the settings database by name and carries the Cron Trigger | **Passed** |
+| Backward compatibility with the M010 code still in production: it reads only `repo:` and `gdt:` keys (its key pattern rejects `id:` rows) and never touches the new tables; M011 keeps those keys in step on every save and never deletes rows, so either version reads correct settings from the shared database | **Passed** (code review of both versions; dual-write and merge covered offline) |
+| `main` build (Workers Builds) | **Passed**: version uploaded with a preview URL, not deployed (production still serves M010) |
+| Production public endpoints after the merge: `/api/gdt/status` and `/api/gdt/history` contain tracker fields only (the protocol's own project `lifecycle` field, not owner settings); no notes, classifications, settings keys, synchronised repository data or GitHub history | **Passed** (2026-12-16) |
+| Production administration protected: page, portfolio, sync (GET, also with a trailing slash, and POST) and timeline redirect to Cloudflare Access sign-in | **Passed** (2026-12-16) |
+| Production runs M011; Cron Trigger running every 15 minutes | **Pending** (owner: deploy the latest `main` version and apply the trigger) |

@@ -7,7 +7,7 @@ Everyday reference since M008 (2026-12-15), when infrastructure development ende
 | Part | Where | Version |
 |---|---|---|
 | Status dashboard | **https://frogbox.games/dev/** (phone first; installable). `?scope=sandbox` shows only test records. History at `/dev/#history`. | `frogbox.devdash/1` API on the FrogBoxGames Worker |
-| Portfolio administration | `/dev/admin/` (owner only; Cloudflare Access sign-in) | M010 in production; M011 (GitHub synchronisation every 15 min) on preview; settings in Cloudflare D1 |
+| Portfolio administration | `/dev/admin/` (owner only; Cloudflare Access sign-in) | M011 (GitHub synchronisation every 15 min) approved and merged, deployment pending (owner); production runs M010 until then; settings in Cloudflare D1 |
 | Tracker (reporter, hooks, installer) | this repository; records are GitHub Issues here | **GDT 0.2.3**, protocol v2 (tag `gdt-v0.2.3`) |
 | Unity starter pack | `_StarterUnityPack` | **1.2.0** (pins `gdt-v0.2.3`) |
 | Godot starter pack | `_StarterGodotPack` | **1.4.0** (pins `gdt-v0.2.3`) |
