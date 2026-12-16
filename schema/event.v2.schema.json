@@ -75,7 +75,7 @@
         "string",
         "null"
       ],
-      "description": "session_started: SessionStart source (startup, resume, clear, fork)."
+      "description": "session_started: SessionStart source (startup, resume, clear, fork), or first_seen when another hook saw the session first (0.2.3)."
     },
     "reason": {
       "type": "string",

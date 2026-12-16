@@ -408,6 +408,8 @@ hook() {
          | emit({type:"session_ended", reason:($reason | if test("^[a-z_]{1,40}$") then . else "other" end)}) end' ;;
     *) return ;;
   esac
+  # first sight outside SessionStart (e.g. the session that installed GDT): its start is still recorded
+  if [ "$evt" != SessionStart ]; then f='(if $new then emit({type:"session_started", source:"first_seen"}) else . end) | '"$f"; fi
   update_state "$sid" "$f" --arg src "$src" --arg agent "$agent" --arg reason "$(jq -r '.reason // "other"' <<<"$in")"
   local rc=$?
   if [ "$evt" = SessionEnd ]; then spawn flush; return; fi   # minimal path: no worker bookkeeping at exit

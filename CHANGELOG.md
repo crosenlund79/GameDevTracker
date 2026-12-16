@@ -3,11 +3,12 @@
 ## 0.2.3 (2026-12-15), operational readiness (M008)
 
 - **Interrupted commands no longer count as failures.** `gdt run` records `aborted` instead of `failed` when the wrapped command exits with `130`, `137` or `143` (interrupted or killed), or with `0xC000013A` (Ctrl+C) on Windows. Like `not_run` and `dry_run`, `aborted` never changes the project's latest verified results. No schema change: `aborted` already existed; its description now covers this case.
+- **A session's start is always recorded.** A session first seen by a hook other than `SessionStart` now emits `session_started` with source `first_seen`, as DESIGN.md intended ("first sight"). Typically this is the session that ran the installer. Found in the M008 review: two first sessions after installation had an end but no start.
 - New docs:
   - [OPERATIONS.md](docs/OPERATIONS.md): the handover;
   - [DEVELOPMENT_CONVENTION.md](docs/DEVELOPMENT_CONVENTION.md): the mandatory GitHub convention, with a short form for `CLAUDE.md`;
   - [ADOPTION.md](docs/ADOPTION.md): the adoption prompt for existing games.
-- Tests: offline cases for exit codes 130 and 143.
+- Tests: offline cases for exit codes 130 and 143, and for first sight outside `SessionStart`.
 
 ## 0.2.2 (2026-12-15), standard web startup
 

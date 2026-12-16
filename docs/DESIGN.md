@@ -40,7 +40,7 @@ A Stop, an interrupt or a heartbeat can't overwrite a result, and a running buil
 
 | Hook | Effect |
 |---|---|
-| `SessionStart` | `idle` (except after `compact`, which changes nothing). Reopens an ended record. Writes `export GDT_SESSION_ID=<id>` to `CLAUDE_ENV_FILE`; that form reaches both Bash and PowerShell tool commands. Emits `session_started` on startup, fork, first sight or after an end. |
+| `SessionStart` | `idle` (except after `compact`, which changes nothing). Reopens an ended record. Writes `export GDT_SESSION_ID=<id>` to `CLAUDE_ENV_FILE`; that form reaches both Bash and PowerShell tool commands. Emits `session_started` on startup, fork, first sight or after an end. Since 0.2.3, any other hook that sees a session first also emits it, with source `first_seen` (for example, the session that ran the installer). |
 | `UserPromptSubmit` | `working`. The only way from `idle` or `interrupted` back to work. |
 | `PreToolUse(AskUserQuestion)`, `Notification` (permission or elicitation, while working) | `waiting_for_input` |
 | `PostToolUse`, `PostToolUseFailure` (async) | Only `waiting_for_input` → `working`, and not for subagent tool calls (`agent_id`). So a late async hook after `Stop` can't revive a finished turn (review D5). |

@@ -557,6 +557,14 @@ function Hook([string]$evt) {
     }
     default { return }
   }
+  if ($evt -ne 'SessionStart') {
+    # First sight outside SessionStart (e.g. the session that installed GDT): its start is still recorded.
+    $hookInner = $m
+    $m = { param($x, $em, $isNew)
+      if ($isNew) { [void]$em.Add([ordered]@{ type = 'session_started'; source = 'first_seen' }) }
+      & $hookInner $x $em $isNew
+    }
+  }
   $changed = UpdateState $sid $m
   if ($evt -eq 'SessionEnd') { $null = Spawn @('flush'); return }   # minimal path at exit
   if ($changed) { AfterChange $sid; return }

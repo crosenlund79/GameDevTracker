@@ -196,6 +196,10 @@ if [ "$MODE" = sh ]; then
   ok "hook stdin passed through" "$(cat "$TMP/ps-stdin")" '{"session_id":"W"}'
 fi
 
+echo "-- first sight outside SessionStart (the session that ran the installer)"
+hook F Stop; settle; hook F UserPromptSubmit; settle
+ok "first sight emits one session_started (first_seen)" "$(events | jq -r '[.[]|select(.type=="session_started" and .session_id=="F")|.source]|join(",")')" first_seen
+
 echo "-- schema check"
 if python3 -c 'import jsonschema' 2>/dev/null; then
   db >"$TMP/db.json"
