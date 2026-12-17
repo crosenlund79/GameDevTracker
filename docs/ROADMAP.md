@@ -313,7 +313,7 @@ Owner request: keep the Live view public but limited to current activity and cur
 | Public status: current sessions and latest build/check/test only (no ended sessions, events or history counts); Live page without history or ended sessions, also for snapshots cached in browsers | **Implemented, verified offline and in the browser** (local) |
 | History page and API behind the existing Access paths (`/dev/admin/history/`, `/api/admin/history`), checked again by the Worker; the public history API removed; old links redirect; signed-in responses never cached | **Implemented, verified offline** (no sign-in, wrong token, unconfigured Access, the Worker's own `workers.dev` address) |
 | Version and branch preview addresses | Behind Access already (**checked** 2026-12-17) |
-| Website `main` build; production deployment | Build **succeeded** (version uploaded, behind Access); **deployment pending** (owner; the build-sharing version below includes this hotfix) |
+| Website `main` build; production deployment | **Deployed** with build sharing (2026-12-17; the public history API answers 404) |
 | Raw tracker records on GitHub (this repository's issues are public) | **Awaiting the owner's decision.** Proposed: make this repository private after adding *Issues: Read-only* to the Worker's existing token. Reporting (its token is limited to this repository) and Claude Code on the web are expected to keep working; installs then need a machine signed in to GitHub. Not changed without approval |
 
 ## Public build sharing (2026-12-17)
@@ -326,7 +326,8 @@ Owner request: a per-project "Share latest build publicly" setting in the Admini
 | Latest Windows build of the five most recent releases (pre-releases included, drafts never), shown privately | **Implemented, verified offline and in the browser** (local) |
 | Public Download link only for a synchronised public repository, a visible project with a tracker project, and a GitHub release file of that repository; public data limited to file link, file name and version; never in the sandbox view | **Implemented, verified offline** |
 | Link follows the scheduled synchronisation; turning sharing off, hiding the project or the repository becoming private removes it | **Implemented, verified offline** |
-| Website `main` build (Workers Builds); production deployment | Build **succeeded** (version uploaded, behind Access); **deployment pending** (owner) |
+| Website `main` build (Workers Builds); production deployment | **Deployed** (2026-12-17; public status checked: shared projects carry a Download link) |
+| Fix: the shared build stays downloadable while a newer one is built or uploaded ("Update in progress"); a newer release replaces it only once its file downloads; failed scans and failed or running builds never remove it | **Implemented, verified offline and in the browser** (local); build **succeeded**; **deployment pending** (owner) |
 
 ## Interface requirements for later milestones (agreed now, built later)
 

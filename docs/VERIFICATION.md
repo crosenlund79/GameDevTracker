@@ -259,7 +259,7 @@ Website `main` (2026-12-17). Offline and local browser checks; production after 
 | Regression suites: worker 47/47, history and administration 97/97, synchronisation 104/104, smoke 70/70; footer link kept | **Passed** |
 | Version and branch preview addresses redirect to Access sign-in | **Passed** (2026-12-17) |
 | Website `main` build (Workers Builds); its preview address behind Access | **Passed** (2026-12-17) |
-| Production deployment and public re-check | **Pending** (owner deploys) |
+| Production deployment and public re-check | **Passed** (2026-12-17: the public history API answers 404 on frogbox.games) |
 | Raw tracker records on GitHub | **Open**: awaiting the owner's decision on this repository's visibility ([ROADMAP](ROADMAP.md#privacy-hotfix-2026-12-17)) |
 
 ## 14. Public build sharing
@@ -275,5 +275,8 @@ Website `main` (2026-12-17, on top of the privacy hotfix). Offline and local bro
 | Browser (Chromium 360×700, local `wrangler dev`): Windows build link and sharing state in the Administration, toggle on and off; Live Download button only when shared; non-GitHub links dropped; no overflow | **Passed** (UI suite 146/146) |
 | Regression suites: worker 47/47, history and administration 97/97, synchronisation 120/120, smoke 70/70 | **Passed** |
 | Website `main` build (Workers Builds); its preview address behind Access | **Passed** (2026-12-17) |
-| Production deployment and public re-check | **Pending** (owner deploys) |
+| Production deployment and public re-check | **Passed** (2026-12-17: shared projects carry only `{url, file, version}`) |
+| Download availability fix: newer release file still uploading keeps the previous build with `updating`; failed repository scan keeps it; switch once downloadable; running tracker build shows `updating`; failed build keeps it; never in the sandbox view (the old code fails these checks) | **Passed** (offline, synchronisation 128/128) |
+| Browser: "Update in progress" beside the kept Download button | **Passed** (UI suite 147/147); regression suites worker 47/47, history and administration 97/97, smoke 70/70 |
+| Fix: website `main` build; production deployment | Build **passed**, preview behind Access; deployment **pending** (owner) |
 
