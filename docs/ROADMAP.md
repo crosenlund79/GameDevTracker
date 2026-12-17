@@ -27,7 +27,7 @@ Implementation order (owner, 2026-12-15): M001 → M002 → M003 (machine runs c
 | M010 | Private portfolio administration in the FrogBox Dev Center (owner, 2026-12-16) | **Approved by the owner (2026-12-16) after signing in with Cloudflare Access; merged to the website's `main`, in production behind Access.** Deploying the build with the refreshed inventory is an owner action. See [M009 + M010](#m009--m010-history-and-portfolio-administration). |
 | M011 | The living portfolio: automatic GitHub synchronisation, stable identities, classification, GitHub history and project timeline, releases and builds, sign-out (owner, 2026-12-16) | **Done; in production** (owner, 2026-12-16: fully accepted and operational, including the 15-minute synchronisation, private repository access and persistent settings). See [M011](#m011-the-living-portfolio). |
 | M012 | Development and project intelligence: statistics, commission headlines, upcoming milestones, project artwork, detection fixes, maintenance runbook (owner, 2026-12-16). **Final planned infrastructure milestone.** | **Done: in production** (2026-12-16). GDT 0.2.4, Unity pack 1.3.0, Godot pack 1.5.0 prepared (tags and pack merges: owner). See [M012](#m012-development-and-project-intelligence-final). |
-| Maintenance | No planned development. Fixes only, through ordinary commissions | **Active since 2026-12-16.** Fixes so far: iPhone expandable sections (deployed); [privacy hotfix](#privacy-hotfix-2026-12-17) (2026-12-17) ([OPERATIONS.md](OPERATIONS.md#maintenance)). |
+| Maintenance | No planned development. Fixes only, through ordinary commissions | **Active since 2026-12-16.** Fixes so far: iPhone expandable sections (deployed); [privacy hotfix](#privacy-hotfix-2026-12-17) (2026-12-17); [public build sharing](#public-build-sharing-2026-12-17) (2026-12-17) ([OPERATIONS.md](OPERATIONS.md#maintenance)). |
 
 ## M002: architecture hardening (GDT 0.2.0)
 
@@ -313,8 +313,20 @@ Owner request: keep the Live view public but limited to current activity and cur
 | Public status: current sessions and latest build/check/test only (no ended sessions, events or history counts); Live page without history or ended sessions, also for snapshots cached in browsers | **Implemented, verified offline and in the browser** (local) |
 | History page and API behind the existing Access paths (`/dev/admin/history/`, `/api/admin/history`), checked again by the Worker; the public history API removed; old links redirect; signed-in responses never cached | **Implemented, verified offline** (no sign-in, wrong token, unconfigured Access, the Worker's own `workers.dev` address) |
 | Version and branch preview addresses | Behind Access already (**checked** 2026-12-17) |
-| Website `main` build; production deployment | Build **succeeded** (version uploaded, behind Access); **deployment pending** (owner) |
+| Website `main` build; production deployment | Build **succeeded** (version uploaded, behind Access); **deployment pending** (owner; the build-sharing version below includes this hotfix) |
 | Raw tracker records on GitHub (this repository's issues are public) | **Awaiting the owner's decision.** Proposed: make this repository private after adding *Issues: Read-only* to the Worker's existing token. Reporting (its token is limited to this repository) and Claude Code on the web are expected to keep working; installs then need a machine signed in to GitHub. Not changed without approval |
+
+## Public build sharing (2026-12-17)
+
+Owner request: a per-project "Share latest build publicly" setting in the Administration, off by default for every existing and future project, the latest Windows build from GitHub releases (pre-releases included) always listed privately, and a public Download button only for projects that are publicly visible with sharing explicitly on; never private repository files or release history in public.
+
+| Item | Status |
+|---|---|
+| Setting off by default (a missing setting is off); owner toggle in the Administration with the reason when it is not shown publicly | **Implemented, verified offline and in the browser** (local) |
+| Latest Windows build of the five most recent releases (pre-releases included, drafts never), shown privately | **Implemented, verified offline and in the browser** (local) |
+| Public Download link only for a synchronised public repository, a visible project with a tracker project, and a GitHub release file of that repository; public data limited to file link, file name and version; never in the sandbox view | **Implemented, verified offline** |
+| Link follows the scheduled synchronisation; turning sharing off, hiding the project or the repository becoming private removes it | **Implemented, verified offline** |
+| Website `main` build (Workers Builds); production deployment | Build **succeeded** (version uploaded, behind Access); **deployment pending** (owner) |
 
 ## Interface requirements for later milestones (agreed now, built later)
 

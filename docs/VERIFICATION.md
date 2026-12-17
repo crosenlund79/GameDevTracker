@@ -262,3 +262,18 @@ Website `main` (2026-12-17). Offline and local browser checks; production after 
 | Production deployment and public re-check | **Pending** (owner deploys) |
 | Raw tracker records on GitHub | **Open**: awaiting the owner's decision on this repository's visibility ([ROADMAP](ROADMAP.md#privacy-hotfix-2026-12-17)) |
 
+## 14. Public build sharing
+
+Website `main` (2026-12-17, on top of the privacy hotfix). Offline and local browser checks; production after the owner deploys.
+
+| Check | Result |
+|---|---|
+| Off by default; no public link while off; the toggle refused without sign-in and a refused toggle changes nothing | **Passed** (offline) |
+| Owner enables: setting persisted; public status gets only `{url, file, version}` for the newest Windows build (a pre-release here); no notes, other releases, other assets or repository id in public; never in the sandbox view | **Passed** (offline) |
+| Private repository with sharing on: not shared; hidden project: not shared | **Passed** (offline) |
+| A newer release found by the synchronisation replaces the link; turning sharing off removes it while the Administration still lists the build | **Passed** (offline) |
+| Browser (Chromium 360×700, local `wrangler dev`): Windows build link and sharing state in the Administration, toggle on and off; Live Download button only when shared; non-GitHub links dropped; no overflow | **Passed** (UI suite 146/146) |
+| Regression suites: worker 47/47, history and administration 97/97, synchronisation 120/120, smoke 70/70 | **Passed** |
+| Website `main` build (Workers Builds); its preview address behind Access | **Passed** (2026-12-17) |
+| Production deployment and public re-check | **Pending** (owner deploys) |
+
