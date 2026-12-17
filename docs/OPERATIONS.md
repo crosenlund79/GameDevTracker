@@ -6,8 +6,8 @@ Everyday reference since M008 (2026-12-15). M012 (2026-12-16) was the final plan
 
 | Part | Where | Version |
 |---|---|---|
-| Status dashboard | **https://frogbox.games/dev/** (phone first; installable). `?scope=sandbox` shows only test records. History at `/dev/#history`. | `frogbox.devdash/1` API on the FrogBoxGames Worker |
-| Portfolio administration | `/dev/admin/` and statistics at `/dev/admin/stats/` (owner only; Cloudflare Access sign-in) | M011 in production (GitHub synchronisation every 15 min); M012 (statistics, headlines, milestones, artwork) on preview until the owner approves; settings in Cloudflare D1 |
+| Status dashboard | **https://frogbox.games/dev/** (phone first; installable). `?scope=sandbox` shows only test records. Public: current activity and the latest results only. History at `/dev/admin/history/` (owner only, since 2026-12-17). | `frogbox.devdash/1` API on the FrogBoxGames Worker |
+| Portfolio administration | `/dev/admin/` and statistics at `/dev/admin/stats/` (owner only; Cloudflare Access sign-in) | M012 in production (GitHub synchronisation every 15 min; statistics, headlines, milestones, artwork); privacy hotfix (2026-12-17) on `main`, deployment by the owner; settings in Cloudflare D1 |
 | Tracker (reporter, hooks, installer) | this repository; records are GitHub Issues here | **GDT 0.2.4**, protocol v2 (tag `gdt-v0.2.4`, pushed by the owner: step 1 of the M012 handover; installs need it) |
 | Unity starter pack | `_StarterUnityPack` | **1.2.0** (pins `gdt-v0.2.3`); **1.3.0** (pins `gdt-v0.2.4`) prepared on branch `claude/m012-conventions`, merge and tag: owner |
 | Godot starter pack | `_StarterGodotPack` | **1.4.0** (pins `gdt-v0.2.3`); **1.5.0** (pins `gdt-v0.2.4`) prepared on branch `claude/m012-conventions`, merge and tag: owner |

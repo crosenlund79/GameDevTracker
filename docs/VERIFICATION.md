@@ -245,3 +245,20 @@ Implementation: GDT 0.2.4 (commit `1e10eca`), a website preview branch with a Cl
 | `main` build (Workers Builds) | **Passed**: version uploaded, not deployed (Version ID in the M012 handover) |
 | Production runs M012: public headline key served, new Statistics page and assets live, every admin page and endpoint (including the key upload) redirects to Access sign-in; public status and history contain tracker fields only (no headline, roadmap, artwork or GitHub data) | **Passed** (2026-12-16, after the owner deployed) |
 
+## 13. Privacy hotfix
+
+Website `main` (2026-12-17). Offline and local browser checks; production after the owner deploys.
+
+| Check | Result |
+|---|---|
+| Public status: only current sessions (no ended), no events, no history counts; latest build/check/test kept | **Passed** (offline) |
+| Old public history URL answers 404 without data, on the custom domain and on a `workers.dev`-style host | **Passed** (offline) |
+| Signed-in history refused without sign-in (401), with a token for another Access application (401), without Access configured (503), and the local development bypass never applies off localhost; History page refused without sign-in and not cached | **Passed** (offline) |
+| Signed-in history complete (every event, ended sessions) and `no-store, private` | **Passed** (offline and in the browser) |
+| Browser (Chromium 360×700, local `wrangler dev`): Live page without history or ended sessions and never requesting history; History entry marked as sign-in; old `/dev/#history` link opens the signed-in page; filters, details, Load all | **Passed** (UI suite 138/138) |
+| Regression suites: worker 47/47, history and administration 97/97, synchronisation 104/104, smoke 70/70; footer link kept | **Passed** |
+| Version and branch preview addresses redirect to Access sign-in | **Passed** (2026-12-17) |
+| Website `main` build (Workers Builds); its preview address behind Access | **Passed** (2026-12-17) |
+| Production deployment and public re-check | **Pending** (owner deploys) |
+| Raw tracker records on GitHub | **Open**: awaiting the owner's decision on this repository's visibility ([ROADMAP](ROADMAP.md#privacy-hotfix-2026-12-17)) |
+

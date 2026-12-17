@@ -211,8 +211,8 @@ The FrogBox Dev Center is the `/dev` part of the FrogBoxGames website: static pa
 
 | Area | Access | Reads | Endpoint |
 |---|---|---|---|
-| **Live** (`/dev/`) | public | session issues (last 7 days), project records, the newest event comments; refreshed at most every 30 s per Worker instance | `GET /api/gdt/status` (40 newest events) |
-| **History** (`/dev/#history`, and *Show more* on Live) | public | all event comments of each project record, only when asked, then only new comments | `GET /api/gdt/history` (filters, cursor paging) |
+| **Live** (`/dev/`) | public | session issues (last 7 days), project records, the newest event comments; refreshed at most every 30 s per Worker instance. Since the privacy hotfix (2026-12-17) it returns only current sessions and the latest build/check/test per project: no ended sessions or events | `GET /api/gdt/status` |
+| **History** (`/dev/admin/history/`; the old `/dev/#history` redirects) | owner only (since the privacy hotfix, 2026-12-17) | all event comments of each project record, only when asked, then only new comments | `GET /api/admin/history` (filters, cursor paging); the public `/api/gdt/history` is removed |
 | **Administration** (`/dev/admin/`) | owner only: Cloudflare Access, verified by the Worker (AD-20) | synchronised GitHub repository data, the inventory snapshot (fallback), the tracker data above, the settings store | `GET /api/admin/portfolio`, `PUT /api/admin/portfolio/<key>`, `GET`/`POST /api/admin/sync`, `GET /api/admin/timeline` |
 | **Statistics** (`/dev/admin/stats/`, M012) | owner only | every non-test tracker event and session; synchronised commits per repository and day; Actions runs | `GET /api/admin/stats` (raw records; the page computes) |
 | **Headlines** (M012) | key public; text owner only | encrypted `headline` of session records | `GET /api/gdt/key`, `POST /api/admin/key` (install once), `GET /api/admin/now` |
